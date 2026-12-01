@@ -345,4 +345,6 @@ select.orcamento-status {
 .execucoes-versao button { padding: 4px 10px; font-size: 12px; }
 .orcamento-versao-barra { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 6px 10px; border-radius: 6px; background: #eef2f5; color: #3f4d58; font-size: 13px; }
 .orcamento-versao-barra button { padding: 4px 10px; font-size: 12px; }
-.tag-versao { background: #2f6f9f; }
+.tag-orcamento.tag-versao { font-size: 14px; font-weight: 700; letter-spacing: .5px; box-shadow: 0 1px 3px #0003; }
+.tag-orcamento.tag-versao-enviada { background: #2f6f9f; border-color: #24577d; color: #fff; }
+.tag-orcamento.tag-versao-rascunho { background: #ffc93c; border-color: #d9a400; color: #3a2c00; }

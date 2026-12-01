@@ -1221,7 +1221,8 @@ async function orcamentoFinal(idOrcamento, emJanela, versao = null) {
                         <td colspan="2" style="background-color: #5b707f;">
                             <div style="${horizontal}; gap: 1rem;">
                                 <span class="tag-orcamento">${contrato}</span>
-                                <span class="tag-orcamento tag-versao">V${versaoMostrada.numero}</span>
+                                <span class="tag-orcamento tag-versao ${versaoMostrada.estado === 'enviada' ? 'tag-versao-enviada' : 'tag-versao-rascunho'}"
+                                    title="${versaoMostrada.estado === 'enviada' ? 'Versão enviada ao cliente' : 'Rascunho (ainda não enviado)'}">V${versaoMostrada.numero}</span>
 
                                 <div class="titulo-orcamento">
                                     <span>${titulo}</span>
