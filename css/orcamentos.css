@@ -348,3 +348,11 @@ select.orcamento-status {
 .tag-orcamento.tag-versao { font-size: 14px; font-weight: 700; letter-spacing: .5px; box-shadow: 0 1px 3px #0003; }
 .tag-orcamento.tag-versao-enviada { background: #2f6f9f; border-color: #24577d; color: #fff; }
 .tag-orcamento.tag-versao-rascunho { background: #ffc93c; border-color: #d9a400; color: #3a2c00; }
+
+/* Documentos do orçamento: cartões de anexo como no GCS */
+.orcamento-doc-celula { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 200px; padding: 4px 0; }
+.orcamento-doc-anexos { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.orcamento-doc-anexos .contorno-anexos { width: 220px; max-width: 100%; }
+.orcamento-doc-enviar { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px dashed #9baab5; border-radius: 8px; background: #fff; color: #52616e; font-size: 12px; cursor: pointer; }
+.orcamento-doc-enviar:hover { border-color: #526877; background: #f3f5f6; }
+.orcamento-doc-enviar img { width: 16px; height: 16px; }

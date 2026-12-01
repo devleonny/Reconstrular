@@ -74,34 +74,25 @@ async function criarLinhaOrcamento(orcamento) {
     } = orcamento || {}
 
     const info = infoDocumentosOrcamento(orcamento)
+    // Documentos de cada estado: cartões de anexo (como no GCS), vários por estado, com envio e remoção.
     const tdsAnexos = tiposDocs
         .map(doc => {
             const idInput = `${doc}_${idOrcamento}`
-            const { link } = documentos?.[doc] || {}
-
-            if (link) {
-                return `
-                    <td>
-                        ${info[doc] || ''}
-                        <img
-                            src="imagens/documento.svg" class="icone-tabela" alt="Abrir documento" title="Abrir documento"
-                            onclick="window.open(urlArquivo('${link}'), '_blank')">
-                    </td>
-                `
-            }
-
+            const cartoes = anexosDocumentoOrcamento(documentos, doc)
+                .map(([idAnexo, anexo]) => criarAnexoVisual({ nome: anexo.nome || anexo.link, link: anexo.link,
+                    funcao: `removerDocumentoOrcamento('${doc}', '${idOrcamento}', '${escaparAtributo(idAnexo)}')` }))
+                .join('')
             return `
                 <td>
-                    ${info[doc] || ''}
-                    <input
-                        id="${idInput}"
-                        type="file"
-                        style="display:none"
-                        onchange="importarDocumentoOrcamento('${doc}', '${idOrcamento}')">
-
-                    <label for="${idInput}" style="cursor:pointer;">
-                        <img src="imagens/upload.svg" class="icone-tabela" alt="Anexar documento" title="Anexar documento">
-                    </label>
+                    <div class="orcamento-doc-celula">
+                        ${info[doc] || ''}
+                        ${cartoes ? `<div class="orcamento-doc-anexos">${cartoes}</div>` : ''}
+                        <input id="${idInput}" type="file" multiple style="display:none"
+                            onchange="importarDocumentoOrcamento('${doc}', '${idOrcamento}')">
+                        <label for="${idInput}" class="orcamento-doc-enviar" title="Anexar documento">
+                            <img src="imagens/upload.svg" alt="">Anexar
+                        </label>
+                    </div>
                 </td>
             `
         })
@@ -163,28 +154,56 @@ async function criarLinhaOrcamento(orcamento) {
     }
 }
 
+// documentos[estado]: antes um só anexo ({ link, nome }); agora um mapa { idAnexo: anexo }. Os dois formatos são lidos.
+function anexosDocumentoOrcamento(documentos, doc) {
+    const valor = jsonOrcamento(documentos)?.[doc]
+    if (!valor || typeof valor !== 'object') return []
+    if (valor.link) return [['anexo', valor]]
+    return Object.entries(valor).filter(([, anexo]) => anexo?.link)
+}
+
 async function importarDocumentoOrcamento(doc, idOrcamento) {
+    const input = document.getElementById(`${doc}_${idOrcamento}`)
+    if (!input?.files?.length) return
+    overlayAguarde()
     try {
-        overlayAguarde()
-
-        const input = document.getElementById(`${doc}_${idOrcamento}`)
-
-        if (!input)
-            return
-
-        const anexo = await importarAnexos({ input })
-        if (!anexo?.[0]?.link)
-            return popup({ mensagem: "Falha no envio do documento: tente novamente." })
-
-        await enviar(`dados_orcamentos/${idOrcamento}/documentos/${doc}`, anexo[0])
-
-        popup({
-            imagem: 'imagens/concluido.png',
-            mensagem: 'Documento anexado'
-        })
+        const enviados = await importarAnexos({ input })
+        input.value = ''
+        if (!enviados?.length || enviados.some(a => !a?.link))
+            return popup({ mensagem: 'Falha no envio do documento: tente novamente.' })
+        const orcamento = await recuperarDado('dados_orcamentos', idOrcamento)
+        const mapa = Object.fromEntries(anexosDocumentoOrcamento(orcamento?.documentos, doc))
+        for (const anexo of enviados) mapa[crypto.randomUUID()] = { ...anexo, data: Date.now(), usuario: acesso?.usuario }
+        const resposta = await enviar(`dados_orcamentos/${idOrcamento}/documentos/${doc}`, mapa)
+        if (!resposta || resposta.success === false) return
+        await paginacao()
     } catch (err) {
-        popup({ mensagem: 'Falha ao processar o anexo, tente novamente' })
-    }
+        console.error(err)
+        popup({ mensagem: 'Falha ao processar o anexo, tente novamente.' })
+    } finally { removerOverlay() }
+}
+
+function removerDocumentoOrcamento(doc, idOrcamento, idAnexo) {
+    popup({
+        mensagem: 'Tem a certeza de que deseja remover este documento?',
+        botoes: [{ texto: 'Remover', img: 'concluido', funcao: `confirmarRemoverDocumentoOrcamento('${doc}', '${idOrcamento}', '${escaparAtributo(idAnexo)}', this)` }]
+    })
+}
+
+async function confirmarRemoverDocumentoOrcamento(doc, idOrcamento, idAnexo, botao) {
+    overlayAguarde()
+    try {
+        const orcamento = await recuperarDado('dados_orcamentos', idOrcamento)
+        const mapa = Object.fromEntries(anexosDocumentoOrcamento(orcamento?.documentos, doc).filter(([id]) => id !== idAnexo))
+        const resposta = await enviar(`dados_orcamentos/${idOrcamento}/documentos/${doc}`, mapa)
+        if (!resposta || resposta.success === false) return
+        const janela = botao?.closest('.popup')
+        if (janela) removerPopup(janela.id)
+        await paginacao()
+    } catch (err) {
+        console.error(err)
+        popup({ mensagem: 'Não foi possível remover o documento.' })
+    } finally { removerOverlay() }
 }
 
 // O status só muda no ecrã depois de o servidor confirmar. Aceite/Adjudicado pedem a versão; Recusado pede o motivo.
