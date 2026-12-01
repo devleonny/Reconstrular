@@ -298,11 +298,13 @@ async function prepararImportacaoObjetivos(ficheiro) {
         const iCab = linhas.findIndex(l => l.some(c => /distrito/.test(textoNormalizado(c))) && l.some(c => /cidade|concelho|municipio|localidade/.test(textoNormalizado(c))))
         if (iCab < 0) throw new Error('Não encontrei o cabeçalho: a folha precisa de colunas "Distrito" e "Cidade" (ou "Concelho").')
         const cab = linhas[iCab].map(textoNormalizado)
-        const col = teste => cab.findIndex(teste)
-        const cDistrito = col(c => /distrito/.test(c))
-        const cCidade = col(c => /cidade|concelho|municipio|localidade/.test(c))
+        const cDistrito = cab.findIndex(c => /distrito/.test(c))
+        const cCidade = cab.findIndex(c => /cidade|concelho|municipio|localidade/.test(c))
+        // Folhas com o total do distrito à esquerda e as cidades à direita: usa as colunas depois da cidade.
+        const col = teste => { const i = cab.findIndex((c, j) => j > cCidade && teste(c)); return i >= 0 ? i : cab.findIndex(teste) }
         const cObras = col(c => /obra/.test(c) && !/realizad|%/.test(c))
         const cValor = col(c => /objetivo|objectivo|meta|valor|fatura|€/.test(c) && !/obra|realizad|%/.test(c))
+        const cabecalho = linha => textoNormalizado(linha[cCidade]) === cab[cCidade]
         if (cValor < 0 && cObras < 0) throw new Error('Não encontrei as colunas do objetivo (valor em € e/ou número de obras).')
 
         const porChave = new Map(), porNome = new Map()
@@ -314,8 +316,8 @@ async function prepararImportacaoObjetivos(ficheiro) {
         const alteracoes = [], semCidade = []
         let distritoAtual = ''
         for (const linha of linhas.slice(iCab + 1)) {
-            if (!linha.some(c => String(c).trim())) continue
-            if (String(linha[cDistrito] ?? '').trim()) distritoAtual = String(linha[cDistrito]).trim()
+            if (!linha.some(c => String(c).trim()) || cabecalho(linha)) continue
+            if (String(linha[cDistrito] ?? '').trim()) distritoAtual = String(linha[cDistrito]).replace(/s+/g, ' ').trim()
             const nome = String(linha[cCidade] ?? '').trim()
             if (!nome || /^total/i.test(nome)) continue
             const cidade = porChave.get(textoNormalizado(distritoAtual) + '|' + textoNormalizado(nome)) || porNome.get(textoNormalizado(nome))
