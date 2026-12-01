@@ -324,3 +324,25 @@ select.orcamento-status {
 .execucoes-rodape { justify-content: flex-start; border-color: #d2d7dc; }
 .execucoes-paginacao { color: #59636d; }
 .orcamento-total-zerado { display: inline-block; padding: 4px 8px; border: 1px solid #edc3c3; border-radius: 6px; background: #fceaea; color: #a52f2f; font-weight: 600; }
+
+/* Versões do orçamento (revisão 26/11/2026) */
+.versoes-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-bottom: 6px; }
+.versao-chip { margin: 0; padding: 2px 8px; border: 1px solid #c9d3da; border-radius: 10px; background: #f3f5f6; color: #3f4d58; font-size: 11px; box-shadow: none; cursor: pointer; }
+.versao-chip:hover { transform: none; filter: brightness(.95); }
+.versao-chip.versao-enviada { background: #fff8c4; border-color: #e1cf5a; }
+.versao-chip.versao-rascunho { background: #fff; border-style: dashed; color: #6b7882; }
+.versao-chip.versao-ultima { background: #2f6f9f; border-color: #2f6f9f; color: #fff; font-weight: 600; }
+.versao-fixar { display: block; margin: 0 auto 6px; padding: 3px 10px; border-radius: 6px; background: #526877; color: #fff; font-size: 11px; }
+.recusa-resumo { display: flex; flex-direction: column; gap: 2px; max-width: 260px; margin: 0 auto 6px; color: #8a2e2e; font-size: 11px; white-space: normal; }
+.recusa-resumo small { color: #52616e; }
+.orcamento-versao-escolha, .orcamento-recusa { display: flex; flex-direction: column; gap: 10px; min-width: min(460px, 80vw); max-width: 560px; padding: 14px; color: #3f4d58; text-align: left; }
+.orcamento-versao-escolha select, .orcamento-recusa select, .orcamento-recusa input, .orcamento-recusa textarea { width: 100%; box-sizing: border-box; padding: 6px; }
+.orcamento-recusa label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.orcamento-versao-nota, .recusa-dica { margin: 0; font-size: 12px; color: #2f6f9f; }
+.recusa-erro { margin: 0; min-height: 1em; font-size: 12px; color: #b03030; }
+.execucoes-versao { display: flex; align-items: center; gap: 10px; margin-right: auto; padding: 6px 10px; border-radius: 6px; background: #eef6ee; color: #2f5a3a; font-size: 13px; }
+.execucoes-versao.fixa { background: #fff4e0; color: #7a4a10; }
+.execucoes-versao button { padding: 4px 10px; font-size: 12px; }
+.orcamento-versao-barra { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 6px 10px; border-radius: 6px; background: #eef2f5; color: #3f4d58; font-size: 13px; }
+.orcamento-versao-barra button { padding: 4px 10px; font-size: 12px; }
+.tag-versao { background: #2f6f9f; }

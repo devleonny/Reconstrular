@@ -258,7 +258,8 @@ const esquemaBotoes = {
         },
         {
             nome: 'Objetivos',
-            permitido: ['CEO', 'Diretor Programador'],
+            // CEO, Diretor Programador e Diretor Operacional veem tudo; coordenadores só a sua zona (revisão 26/11/2026).
+            exibir: () => typeof podeVerObjetivos === 'function' && podeVerObjetivos(),
             img: 'objetivo',
             funcao: 'telaObjetivos'
         },

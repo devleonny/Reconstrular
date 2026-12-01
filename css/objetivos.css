@@ -21,3 +21,11 @@
 .objetivos-tabela .objetivo-editar { display: inline-flex; margin: 0; padding: 2px 6px; border-radius: 4px; background: #def1f1; color: #2f5058; font: inherit; box-shadow: none; }
 .objetivos-tabela .objetivo-editar:hover { background: #c7e6e6; transform: none; }
 @media (max-width: 680px) { .objetivos-controles label { margin-left: 0; } }
+.objetivos-controles .objetivos-so-vazios { margin-left: 0; }
+.objetivos-controles .objetivos-importar { padding: 6px 12px; border-radius: 6px; background: #526877; color: #fff; font-size: 12px; }
+.objetivos-sem-meta { color: #a0522d; font-weight: 600; }
+.objetivo-alerta { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: #f7dfc8; color: #8a4b12; font-size: 10px; font-weight: 600; }
+.objetivos-tabela tr.objetivo-sem-meta td { background: #fff7ee; }
+.objetivos-importacao { display: flex; flex-direction: column; gap: 8px; max-width: 80vw; padding: 12px; color: #3f4d58; }
+.objetivos-importacao-tabela { max-height: 55vh; overflow: auto; }
+.objetivos-importacao td, .objetivos-importacao th { padding: 3px 8px; text-align: center; white-space: nowrap; }
