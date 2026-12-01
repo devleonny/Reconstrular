@@ -1,5 +1,8 @@
 let socket
-let reconnectInterval = 30000
+// Religação com recuo progressivo (1 s, 2 s, 4 s… até 30 s, com variação aleatória para não religarem todos
+// ao mesmo tempo). Num reinício do servidor (fecho 1012) volta em poucos segundos, sem a pessoa notar.
+let tentativasReligar = 0
+const atrasoReligar = () => Math.min(30000, 1000 * 2 ** Math.min(tentativasReligar++, 5)) + Math.random() * 1500
 let reconnectTimeout = null
 let reconectando = false
 let priExe = true
@@ -183,9 +186,11 @@ function connectWebSocket() {
             return
 
         msgStatus('Servidor offline', 3)
+        // O que mudar enquanto está sem ligação é recarregado ao religar (ver "validado").
+        ficouSemLigacao = true
 
         clearTimeout(reconnectTimeout)
-        reconnectTimeout = setTimeout(connectWebSocket, reconnectInterval)
+        reconnectTimeout = setTimeout(connectWebSocket, atrasoReligar())
     }
 }
 
@@ -301,6 +306,7 @@ function comunicacao() {
 
         if (validado) {
             if (validado === 'Sim') {
+                tentativasReligar = 0
                 msgStatus('Acesso validado', 1)
 
                 if (priExe) {

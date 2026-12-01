@@ -1,5 +1,47 @@
+// Servidor a reiniciar: o túnel da Cloudflare responde 502/503/504/52x com uma página HTML (o pedido não chegou
+// ao servidor), por isso é seguro repetir. Repete durante até 45 s, com um aviso discreto, em vez de falhar logo.
+// Sem rede no aparelho (navigator.onLine falso) também espera. Respostas JSON do próprio servidor nunca se repetem.
+const ESPERA_SERVIDOR_MS = 45000
+let pedidosEmEspera = 0
+function avisoReligar(mostrar) {
+    let aviso = document.getElementById('aviso-religar')
+    if (!mostrar) return pedidosEmEspera ? undefined : aviso?.remove()
+    if (aviso) return
+    aviso = document.createElement('div')
+    aviso.id = 'aviso-religar'
+    aviso.setAttribute('role', 'status')
+    aviso.textContent = 'A ligar ao servidor…'
+    aviso.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99999;padding:6px 14px;border-radius:16px;background:#526877;color:#fff;font-size:13px;box-shadow:0 2px 8px #0003;pointer-events:none'
+    document.body?.appendChild(aviso)
+}
+const servidorIndisponivel = resposta => [502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 530].includes(resposta.status)
+    && !/json/i.test(resposta.headers.get('content-type') || '')
+async function fetchComEspera(url, opcoes = {}) {
+    const inicio = Date.now()
+    let tentativa = 0, avisoTimer = null, emEspera = false
+    try {
+        while (true) {
+            let resposta = null, erro = null
+            try { resposta = await fetch(url, opcoes) } catch (e) { erro = e }
+            const repetir = erro ? erro.name !== 'AbortError' && navigator.onLine === false : servidorIndisponivel(resposta)
+            if (!repetir || Date.now() - inicio >= ESPERA_SERVIDOR_MS || opcoes.signal?.aborted) {
+                if (erro) throw erro
+                return resposta
+            }
+            if (!emEspera) { emEspera = true; pedidosEmEspera++ }
+            avisoTimer ??= setTimeout(() => avisoReligar(true), 1500)
+            const espera = Math.min(5000, 500 * 2 ** tentativa++) + Math.random() * 500
+            await new Promise(r => setTimeout(r, Math.min(espera, Math.max(0, ESPERA_SERVIDOR_MS - (Date.now() - inicio)))))
+        }
+    } finally {
+        clearTimeout(avisoTimer)
+        if (emEspera) pedidosEmEspera--
+        avisoReligar(false)
+    }
+}
+
 async function fetchAutenticado(url, opcoes = {}) {
-    let resposta = await fetch(url, opcoes)
+    let resposta = await fetchComEspera(url, opcoes)
 
     // Token de acesso vencido: renova (sessao.js) e repete o pedido uma vez com o token novo.
     if (resposta.status === 401) {
@@ -8,7 +50,7 @@ async function fetchAutenticado(url, opcoes = {}) {
         if (renovacao === 'ok') {
             const headers = new Headers(opcoes.headers)
             headers.set('Authorization', `Bearer ${acesso.token}`)
-            resposta = await fetch(url, { ...opcoes, headers })
+            resposta = await fetchComEspera(url, { ...opcoes, headers })
         } else if (renovacao === 'falhou') return resposta // sem rede/servidor: não derruba a sessão
     }
 
