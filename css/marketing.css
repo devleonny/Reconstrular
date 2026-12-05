@@ -77,10 +77,72 @@
 .mkt-confirmar img { width: 120px; border-radius: 8px; }
 .mkt-confirmar p { margin: 0; font-size: 14px; line-height: 1.5; color: #3f4b55; }
 
+/* ---------- Redes (Instagram / Facebook) ---------- */
+.mkt-redes { display: flex; gap: 12px; flex-wrap: wrap; }
+.mkt-rede { display: flex; align-items: center; gap: 10px; min-width: 190px; padding: 10px 14px; border: 1px dashed #cdd6de; border-radius: 12px; }
+.mkt-rede.mkt-rede-ok { border-style: solid; border-color: #bfe3c9; background: #f3fbf5; }
+.mkt-rede b { display: block; font-size: 13px; }
+.mkt-rede small { font-size: 12px; color: #6b7883; }
+.mkt-rede .mkt-avatar { width: 38px; height: 38px; }
+.mkt-rede-icone { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: #fff; }
+.mkt-rede-icone svg { width: 22px; height: 22px; }
+.mkt-instagram { background: linear-gradient(45deg, #f9ce34, #ee2a7b 50%, #6228d7); }
+.mkt-facebook { background: #1877f2; }
+.mkt-chip-rede { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: #fff; vertical-align: middle; opacity: .45; }
+.mkt-chip-rede.mkt-feito, .mkt-opcao .mkt-chip-rede, .mkt-tabela .mkt-chip-rede { opacity: 1; }
+.mkt-chip-rede svg { width: 14px; height: 14px; }
+.mkt-pub-info { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mkt-etiqueta.mkt-tipo { background: #fff0e8; color: #b84a14; }
+.mkt-etiqueta.mkt-agendada { background: #e7f0fe; color: #1a56c4; }
+.mkt-agendada-em { color: #1a56c4; font-size: 12px; font-weight: 600; }
+.mkt-metricas { grid-template-columns: 22px repeat(3, 1fr); align-items: center; }
+.mkt-metricas-rede { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: #fff; }
+.mkt-metricas-rede svg { width: 14px; height: 14px; }
+.mkt-metricas > .mkt-cinza { grid-column: 2 / -1; }
+
+.mkt-filtros select, .mkt-avaliacao select { padding: 8px 10px; border: 1px solid #c9d3dc; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: #3f4b55; }
+.mkt-direita { margin-left: auto; }
+/* Textos soltos sobre o fundo escuro da página (fora dos cartões brancos). */
+.mkt > .mkt-barra .mkt-cinza, .mkt > small.mkt-cinza { color: #dbe3e9; font-size: 13px; }
+
+.mkt-grupo { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px 14px; border: 1px solid #dfe6eb; border-radius: 10px; }
+.mkt-grupo legend { padding: 0 6px; font-size: 12px; font-weight: 600; color: #52616e; }
+.mkt-opcao { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.mkt-opcao input { margin: 0; accent-color: #fd6828; }
+.mkt-opcao.mkt-desligada { opacity: .7; }
+.mkt-data { padding: 8px 10px; border: 1px solid #cdd6de; border-radius: 8px; font: inherit; font-size: 13px; color: #3f4b55; }
+.mkt-previa-imagem img.mkt-contida { object-fit: contain; background: #fff; }
+.mkt-campo input[type="file"] { padding: 8px; }
+
+/* ---------- Avaliação ---------- */
+.mkt-indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.mkt-indicador { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 14px; background: #fff; box-shadow: 0 2px 10px #0000000f; }
+.mkt-indicador small { font-size: 12px; font-weight: 600; color: #6b7883; text-transform: uppercase; letter-spacing: .5px; }
+.mkt-indicador b { font-size: 28px; font-weight: 700; color: #2f3a43; font-variant-numeric: tabular-nums; }
+.mkt-indicador span { font-size: 12px; color: #7a8691; }
+.mkt-quadro { padding: 18px 20px; border-radius: 14px; background: #fff; box-shadow: 0 2px 10px #0000000f; }
+.mkt-quadro h3 { margin: 0 0 10px; font-size: 15px; color: #2f3a43; }
+.mkt-quadro > p { margin: -4px 0 10px; }
+.mkt-tabela { overflow-x: auto; }
+.mkt-tabela table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mkt-tabela th, .mkt-tabela td { padding: 9px 10px; border-bottom: 1px solid #edf1f4; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: #3f4b55; }
+.mkt-tabela thead th { font-size: 11px; font-weight: 600; color: #6b7883; text-transform: uppercase; letter-spacing: .4px; }
+.mkt-tabela th:first-child, .mkt-tabela td:first-child { text-align: left; }
+.mkt-tabela tbody th { font-weight: 600; vertical-align: middle; }
+.mkt-tabela td { vertical-align: middle; }
+.mkt-tabela th .mkt-chip-rede { margin-right: 4px; }
+.mkt-tabela tbody tr:hover { background: #f7f9fa; }
+.mkt-tabela a { color: #e85a1c; font-weight: 600; }
+.mkt-tabela-pub { display: flex; align-items: center; gap: 10px; white-space: normal; min-width: 220px; }
+.mkt-tabela-pub img { width: 40px; height: 50px; object-fit: cover; border-radius: 6px; flex: none; }
+.mkt-tabela-pub small { display: block; font-weight: 400; }
+
 @media (max-width: 820px) {
     .mkt { padding: 12px; }
     .mkt-editor-grade { grid-template-columns: 1fr; }
     .mkt-previa { position: static; }
     .mkt-resumo { margin-left: 0; width: 100%; }
     .mkt-conta .mkt-botao-ig { width: 100%; }
+    .mkt-rede { flex: 1 1 100%; }
+    .mkt-direita { margin-left: 0; }
 }
