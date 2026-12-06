@@ -225,10 +225,10 @@ async function formularioOrcamento(idOrcamento) {
             await recuperarDado('dados_orcamentos', idOrcamento) || {}
 
         const cliente = orcamento?.snapshots?.cliente || 'Selecione'
-        const ambientesSelecionados = new Set(
-            Object.values(orcamento?.campos || {})
-                .map(campo => String(campo.id_ambiente))
-        )
+        const ambientesSelecionados = new Set([
+            ...Object.values(orcamento?.campos || {}).map(campo => String(campo.id_ambiente)),
+            ...idsAmbientesOrcamento(orcamento)
+        ])
 
         const botoes = [
             {
@@ -468,6 +468,9 @@ async function salvarOrcamento(idExistente) {
             cliente,
             data_visita: obVal('data_visita'),
             data_contato: obVal('data_contato'),
+            // Guardados à parte: um ambiente sem serviços predefinidos não gera linhas em `campos`
+            // e, sem isto, não aparecia no formulário de serviços nem voltava selecionado aqui.
+            ambientes_ids: selects.map(select => String(select.value)),
             campos
         }
 
@@ -488,6 +491,22 @@ async function salvarOrcamento(idExistente) {
     } finally {
         removerOverlay()
     }
+}
+
+// Ids dos ambientes escolhidos no formulário do orçamento (coluna ambientes_ids, jsonb).
+function idsAmbientesOrcamento(orcamento) {
+    let ids = orcamento?.ambientes_ids
+    if (typeof ids === 'string') try { ids = JSON.parse(ids) } catch { ids = [] }
+    return Array.isArray(ids) ? ids.map(String) : []
+}
+
+// Ambientes do orçamento que ainda não têm serviços: só existem em ambientes_ids, por isso o nome e a zona vêm das zonas.
+async function ambientesSemServicos(idOrcamento, base) {
+    const registro = await recuperarDado('dados_orcamentos', idOrcamento).catch(() => null)
+    const comServicos = new Set(base.map(item => String(item.id_ambiente)))
+    const ids = idsAmbientesOrcamento(registro).filter(id => !comServicos.has(id))
+    const zonas = await Promise.all(ids.map(id => recuperarDado('zonas', id).catch(() => null)))
+    return zonas.map((zona, i) => zona && { id_ambiente: ids[i], nome_ambiente: zona.ambiente, nome_zona: zona.zona }).filter(Boolean)
 }
 
 async function carregarItensExecucoes(idOrcamento) {
@@ -803,14 +822,22 @@ async function editarDimensoes(idItem = crypto.randomUUID()) {
         }
     }
 
+    if (controles.execucoes) {
+        overlayAguarde()
+        try { controles.execucoes.ambientesExtra = await ambientesSemServicos(controles.execucoes.idOrcamento, base) }
+        catch (erro) { console.warn('Falha ao carregar os ambientes do orçamento:', erro.message) }
+        finally { removerOverlay() }
+    }
+
     const ambientes = [...new Map(
-        base
+        [...base, ...(controles.execucoes?.ambientesExtra || [])]
             .filter(item => item.id_ambiente)
             .map(item => [
-                item.id_ambiente,
+                String(item.id_ambiente),
                 item.nome_ambiente || item.id_ambiente
             ])
     ).entries()]
+        .sort(([, a], [, b]) => String(a).localeCompare(String(b), 'pt-PT'))
         .map(([id, nome]) => `
             <option value="${id}" ${id == id_ambiente ? 'selected' : ''}>
                 ${nome}
@@ -931,8 +958,8 @@ async function incluirServicoNoObjeto(idItem) {
 
         if (!id_ambiente) throw new Error('Selecione um ambiente.')
 
-        const itemAmbiente = controles.execucoes.base
-            .find(item => item.id_ambiente == id_ambiente)
+        const itemAmbiente = controles.execucoes.base.find(item => item.id_ambiente == id_ambiente)
+            || (controles.execucoes.ambientesExtra || []).find(item => item.id_ambiente == id_ambiente)
 
         const painel = [...document.querySelectorAll('.painel-padrao')].at(-1)
         const selectAmbiente = painel?.querySelector('[name="id_ambiente"]')
