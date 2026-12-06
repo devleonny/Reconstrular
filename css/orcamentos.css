@@ -328,11 +328,16 @@ select.orcamento-status {
 /* Versões do orçamento (revisão 26/11/2026) */
 .versoes-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-bottom: 6px; }
 .versao-chip { margin: 0; padding: 2px 8px; border: 1px solid #c9d3da; border-radius: 10px; background: #f3f5f6; color: #3f4d58; font-size: 11px; box-shadow: none; cursor: pointer; }
-.versao-chip:hover { transform: none; filter: brightness(.95); }
+/* Os seletores com button…:hover:not(:disabled) ganham ao button:hover global (fundo #e4e9ed que apagava a cor). */
+button.versao-chip:hover:not(:disabled) { transform: none; filter: brightness(.95); background: #f3f5f6; }
+button.versao-chip.versao-enviada:hover:not(:disabled) { background: #fff8c4; }
+button.versao-chip.versao-rascunho:hover:not(:disabled) { background: #fff; }
+button.versao-chip.versao-ultima:hover:not(:disabled) { background: #2f6f9f; }
 .versao-chip.versao-enviada { background: #fff8c4; border-color: #e1cf5a; }
 .versao-chip.versao-rascunho { background: #fff; border-style: dashed; color: #6b7882; }
 .versao-chip.versao-ultima { background: #2f6f9f; border-color: #2f6f9f; color: #fff; font-weight: 600; }
 .versao-fixar { display: block; margin: 0 auto 6px; padding: 3px 10px; border-radius: 6px; background: #526877; color: #fff; font-size: 11px; }
+button.versao-fixar:hover:not(:disabled) { background: #41535f; }
 .recusa-resumo { display: flex; flex-direction: column; gap: 2px; max-width: 260px; margin: 0 auto 6px; color: #8a2e2e; font-size: 11px; white-space: normal; }
 .recusa-resumo small { color: #52616e; }
 .orcamento-versao-escolha, .orcamento-recusa { display: flex; flex-direction: column; gap: 10px; min-width: min(460px, 80vw); max-width: 560px; padding: 14px; color: #3f4d58; text-align: left; }
