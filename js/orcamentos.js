@@ -69,8 +69,11 @@ async function criarLinhaOrcamento(orcamento) {
         cidade,
         distrito,
         documentos,
+        em_obra,
         finalizado = 'N'
     } = orcamento || {}
+    // Em obra: o orçamento já avançou; o status fica bloqueado na própria lista.
+    const emObra = em_obra === true || em_obra === 'true'
 
     const info = infoDocumentosOrcamento(orcamento)
     // Documentos de cada estado: cartões de anexo (como no GCS), vários por estado, com envio e remoção.
@@ -110,6 +113,7 @@ async function criarLinhaOrcamento(orcamento) {
             <select
                 class="orcamento-status ${statusOrcamento?.[status] || ''}"
                 data-orcamento="${idOrcamento}" data-status="${escaparAtributo(status || '')}" data-finalizado="${finalizado}"
+                ${emObra ? 'disabled title="Em obra: o status já não pode ser alterado."' : ''}
                 onchange="alterarStatusOrcamento('${idOrcamento}', this.value, this.dataset.finalizado, this)">
 
                 ${Object.keys(statusOrcamento)

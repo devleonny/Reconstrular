@@ -161,6 +161,9 @@ select.orcamento-status {
     box-sizing: border-box;
 }
 
+/* Em obra: status bloqueado, mas com a cor do estado visível. */
+select.orcamento-status:disabled { opacity: .8; cursor: not-allowed; }
+
 .orcamento-documento {
     display: flex;
     align-items: start;
