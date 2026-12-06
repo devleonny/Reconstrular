@@ -368,3 +368,16 @@ button.versao-fixar.versao-nova:hover:not(:disabled) { background: #e7edf2; }
 .orcamento-doc-enviar { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px dashed #9baab5; border-radius: 8px; background: #fff; color: #52616e; font-size: 12px; cursor: pointer; }
 .orcamento-doc-enviar:hover { border-color: #526877; background: #f3f5f6; }
 .orcamento-doc-enviar img { width: 16px; height: 16px; }
+
+/* Diferenças face à versão de origem (ecrã de serviços): anterior/removido riscado a vermelho, novo/alterado em amarelo. */
+.versao-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 8px; color: #4d5963; font-size: 12px; }
+.versao-legenda span { padding: 2px 8px; border-radius: 4px; }
+.versao-legenda-novo { background: #fff4bf; border: 1px solid #e6cf5c; }
+.versao-legenda-removido { background: #fdecec; border: 1px solid #e9b4b4; color: #b42318; text-decoration: line-through; text-decoration-color: #d92d20; }
+/* Cor nas células: ganha às linhas zebradas e ao hover da tabela. */
+.execucoes .tabela > tbody > tr.versao-item-novo > td { background: #fff4bf; }
+.execucoes .tabela > tbody > tr.versao-item-removido > td { background: #fdecec; color: #b42318; }
+.execucoes .tabela > tbody > tr.versao-item-removido td:not(:first-child) { text-decoration: line-through; text-decoration-color: #d92d20; text-decoration-thickness: 2px; }
+.versao-tag-novo, .versao-tag-removido { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+.versao-tag-novo { background: #e6cf5c; color: #4a3d00; }
+.versao-tag-removido { background: #d92d20; color: #fff; }

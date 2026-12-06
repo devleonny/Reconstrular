@@ -518,7 +518,7 @@ async function carregarItensExecucoes(idOrcamento) {
     if (!view || view.campos == null) throw new Error('Não foi possível recuperar os serviços do orçamento.')
     return Object.entries(view.campos).map(([id, item]) => {
         const salvo = registro?.campos?.[item.id || id]
-        const resultado = { ...item, id: item.id || id }
+        const resultado = { ...item, id: item.id || id, guardado: salvo || null }
         for (const chave of ['unitario_original','margens_aplicadas','totais_categorias']) {
             if (resultado[chave] == null && salvo?.[chave] != null) resultado[chave] = salvo[chave]
         }
@@ -539,9 +539,13 @@ async function execucoes(idOrcamento) {
             .map(zona => `<option value="${escaparAtributo(zona)}">${escaparAtributo(zona)}</option>`)
             .join('')
 
-        controles.execucoes = { idOrcamento, base, atualizacaoManual: true, pagina: 1, limite: 25, filtros: {}, ordenar: {path:'timestamp', direcao:'desc'} }
+        const comparacao = comparacaoVersaoOrcamento(await recuperarDado('dados_orcamentos', idOrcamento).catch(() => null))
+        controles.execucoes = { idOrcamento, base, comparacao, atualizacaoManual: true, pagina: 1, limite: 25, filtros: {}, ordenar: {path:'timestamp', direcao:'desc'} }
         const colunas = [['Editar',''],['Ambiente','nome_ambiente'],['Descrição do Serviço','descricao'],['Descrição Extra (facultativo)','descricaoExtra'],['Unidade de Medida','medida'],['Quantidade','quantidade'],['Valor Unit','unitario'],['Valor Total','total']]
-        const tabela = `<div class="topo-tabela"><div class="execucoes-paginacao"></div>
+        const legenda = comparacao ? `<div class="versao-legenda" role="note">Alterações face à <b>V${comparacao.numero}</b>:
+                <span class="versao-legenda-removido">linha anterior / removida</span>
+                <span class="versao-legenda-novo">linha nova / alterada</span></div>` : ''
+        const tabela = `${legenda}<div class="topo-tabela"><div class="execucoes-paginacao"></div>
                 <div class="seletor-zona">
                     <select aria-label="Filtrar serviços por zona" onchange="filtrarPorZona(this.value)">
                         <option value="">Todas as zonas</option>
@@ -617,7 +621,13 @@ function renderExecucoesLocal() {
     const body = document.getElementById('execucoes-local'), estado = controles.execucoes
     if (!body || !estado) return
     const itens = consultarExecucoesLocal(estado)
-    body.innerHTML = itens.map(criarLinhaExecucoes).join('') || '<tr><td colspan="8" class="execucoes-vazio">Nenhum serviço encontrado.</td></tr>'
+    // Itens da versão de origem que já não existem nesta: linhas riscadas a vermelho, só para leitura.
+    const atuais = new Set(estado.base.map(item => String(item.id)))
+    const removidos = estado.comparacao
+        ? consultarExecucoesLocal({ ...estado, base: Object.values(estado.comparacao.itens).filter(item => !atuais.has(String(item.id))) })
+        : []
+    body.innerHTML = (itens.map(criarLinhaExecucoes).join('') + removidos.map(item => criarLinhaRemovidaExecucoes(item)).join(''))
+        || '<tr><td colspan="8" class="execucoes-vazio">Nenhum serviço encontrado.</td></tr>'
     document.querySelector('.execucoes-paginacao').textContent = `${itens.length} itens`
     document.querySelectorAll('[data-ordem-local]').forEach(botao => {
         const ativa = botao.dataset.ordemLocal === estado.ordenar.path
@@ -706,6 +716,18 @@ function criarLinhaExecucoes(dados) {
 
     const total = (quantidade || 0) * unitario
 
+    // Comparação com a versão de origem: item novo ou alterado fica amarelo; se mudou, a linha anterior
+    // aparece logo acima, riscada a vermelho.
+    const comparacao = controles.execucoes?.comparacao
+    const anterior = comparacao?.itens[String(id)]
+    const mudouNumero = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) > 1e-9
+    const mudouTexto = (a, b) => String(a ?? '').trim() !== String(b ?? '').trim()
+    // Compara os valores guardados (não os da vista, que podem recalcular preços).
+    const antigo = comparacao?.campos[String(id)] || anterior, atualGuardado = dados.guardado || dados
+    const alterado = anterior && (['id_ambiente', 'id_campo', 'descricaoExtra'].some(c => mudouTexto(antigo?.[c], atualGuardado[c]))
+        || ['quantidade', 'unitario'].some(c => mudouNumero(antigo?.[c], atualGuardado[c])))
+    const destaque = comparacao && (!anterior || alterado)
+
     const tds = `
         <td class="orcamento-celula-editar">
             <button type="button" class="orcamento-editar-servico" onclick="editarDimensoes('${id}')" title="Editar serviço" aria-label="Editar serviço"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6ZM13 6l5 5M3 21l5-1-4-4"/></svg></button>
@@ -715,7 +737,7 @@ function criarLinhaExecucoes(dados) {
             ${nome_ambiente || ''}
         </td>
 
-        <td>${descricao || ''}</td>
+        <td>${destaque ? `<span class="versao-tag-novo">${anterior ? 'Alterado' : 'Novo'}</span> ` : ''}${descricao || ''}</td>
 
         <td>
             <span class="descricao-extra">${descricaoExtra || '...'}</span>
@@ -730,7 +752,35 @@ function criarLinhaExecucoes(dados) {
         <td style="white-space: nowrap;" name="total">${total === 0 ? `<span class="orcamento-total-zerado" title="Valor total zerado">${dinheiro(total)}</span>` : dinheiro(total)}</td>
     `
 
-    return `<tr data-campos="S" id="${id}">${tds}</tr>`
+    return `${alterado ? criarLinhaRemovidaExecucoes(anterior, 'Anterior') : ''}<tr data-campos="S" id="${id}" ${destaque ? 'class="versao-item-novo"' : ''}>${tds}</tr>`
+}
+
+// Linha da versão de origem riscada a vermelho: item removido, ou o estado anterior de um item alterado.
+function criarLinhaRemovidaExecucoes(item, rotulo = 'Removido') {
+    const quantidade = Number(item.quantidade) || 0, unitario = Number(item.unitario) || 0
+    return `<tr class="versao-item-removido" title="${rotulo === 'Removido' ? 'Removido nesta versão' : 'Como estava na versão anterior'}">
+        <td><span class="versao-tag-removido">${rotulo}</span></td>
+        <td>${item.nome_ambiente || ''}</td>
+        <td>${item.descricao || ''}</td>
+        <td>${item.descricaoExtra || ''}</td>
+        <td>${item.medida || ''}</td>
+        <td style="white-space: nowrap;">${quantidade}</td>
+        <td style="white-space: nowrap;">${dinheiro(unitario)}</td>
+        <td style="white-space: nowrap;">${dinheiro(quantidade * unitario)}</td>
+    </tr>`
+}
+
+// Versão em edição criada a partir de outra (versoes[n].base): itens dessa versão, por id, para mostrar as diferenças.
+function comparacaoVersaoOrcamento(orcamento) {
+    const versoes = jsonOrcamento(orcamento?.versoes) || {}
+    const atual = Number(orcamento?.versao_atual) || 1
+    const numero = Number(versoes[atual]?.base)
+    const origem = versoes[numero]
+    if (!numero || numero === atual || !origem) return null
+    const itens = jsonOrcamento(origem.itens) || jsonOrcamento(origem.campos)
+    if (!itens || typeof itens !== 'object') return null
+    const porId = lista => Object.fromEntries(Object.entries(lista || {}).map(([id, item]) => [String(item?.id || id), { ...item, id: item?.id || id }]))
+    return { numero, itens: porId(itens), campos: porId(jsonOrcamento(origem.campos)) }
 }
 
 const categoriasMargemOrcamento = { ferramentas: 'Ferramentas', mao_obra: 'Mão de obra', materiais: 'Materiais' }
@@ -1101,6 +1151,7 @@ async function salvarDimensoes(id) {
         const {
             nome_zona,
             nome_ambiente,
+            guardado,
             ...itemParaSalvar
         } = item
 
