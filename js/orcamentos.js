@@ -35,7 +35,6 @@ async function orcamentos() {
             body: 'bodyOrcamentos',
             criarLinha: 'criarLinhaOrcamento',
             colunas: {
-                'Editar': {},
                 'Ambientes': {},
                 'Orcamento': {},
                 'Status': { chave: 'status', tipoPesquisa: 'select' },
@@ -99,10 +98,6 @@ async function criarLinhaOrcamento(orcamento) {
         .join('')
 
     const tds = `
-
-        <td>
-            <img src="imagens/editar.svg" class="icone-editar" alt="Editar" title="Editar" onclick="abrirEdicaoOrcamento('${idOrcamento}', 'formulario')">
-        </td>
 
         <td>
             <img src="imagens/ambientes.svg" class="icone-tabela" alt="Ambientes e zonas" title="Ambientes e zonas" onclick="abrirEdicaoOrcamento('${idOrcamento}', 'execucoes')">
