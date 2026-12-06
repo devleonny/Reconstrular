@@ -729,7 +729,8 @@ function criarLinhaExecucoes(dados) {
     const destaque = comparacao && (!anterior || alterado)
 
     const tds = `
-        <td class="orcamento-celula-editar">
+        <td class="orcamento-celula-editar ${comparacao ? 'com-versao' : ''}">
+            ${destaque ? `<span class="versao-tag-novo">${anterior ? 'Alterado' : 'Novo'}</span>` : ''}
             <button type="button" class="orcamento-editar-servico" onclick="editarDimensoes('${id}')" title="Editar serviço" aria-label="Editar serviço"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6ZM13 6l5 5M3 21l5-1-4-4"/></svg></button>
         </td>
 
@@ -737,7 +738,7 @@ function criarLinhaExecucoes(dados) {
             ${nome_ambiente || ''}
         </td>
 
-        <td>${destaque ? `<span class="versao-tag-novo">${anterior ? 'Alterado' : 'Novo'}</span> ` : ''}${descricao || ''}</td>
+        <td>${descricao || ''}</td>
 
         <td>
             <span class="descricao-extra">${descricaoExtra || '...'}</span>

@@ -287,6 +287,11 @@ select.orcamento-status:disabled { opacity: .8; cursor: not-allowed; }
 .orcamento-celula-editar { text-align: center; vertical-align: middle; }
 .orcamento-celula-editar .orcamento-editar-servico { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0 auto; padding: 6px; border: 0; border-radius: 5px; background: transparent; color: #596773; box-shadow: none; transform: none; }
 .orcamento-celula-editar .orcamento-editar-servico:hover { background: #e7edf2; box-shadow: none; transform: none; }
+/* Com comparação de versões: etiqueta (Novo/Alterado) à esquerda, por baixo do "Anterior", e lápis à direita. */
+.orcamento-celula-editar.com-versao { text-align: left; }
+.orcamento-celula-editar.com-versao { white-space: nowrap; }
+.orcamento-celula-editar.com-versao .versao-tag-novo { vertical-align: middle; }
+.orcamento-celula-editar.com-versao .orcamento-editar-servico { display: inline-flex; float: right; margin: 0 0 0 8px; }
 .orcamento-editar-servico svg { display: block; width: 20px; height: 20px; }
 .orcamento-editar-servico:focus-visible { outline: 2px solid #596773; outline-offset: 2px; }
 .execucoes-rodape { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; padding: 14px 16px; box-sizing: border-box; border-top: 1px solid #e7e3df; background: transparent; }
