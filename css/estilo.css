@@ -1459,7 +1459,8 @@ button:disabled {
     cursor: pointer;
 }
 
-.anexo-remover:hover { color: #fff; background: #c0392b; border-color: #c0392b; }
+/* Mais específico que o button:hover:not(:disabled) global (fundo claro que apagava o vermelho). */
+button.anexo-remover:hover:not(:disabled) { color: #fff; background: #c0392b; border-color: #c0392b; }
 .anexo-imagem .anexo-remover { box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
 
 /* Visualizador de PDF dentro do app (abrirArquivo). */
