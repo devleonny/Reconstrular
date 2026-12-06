@@ -478,7 +478,8 @@ async function salvarOrcamento(idExistente) {
             `dados_orcamentos/${idOrcamento}`,
             orcamentoAtualizado
         )
-        if (!respostaSalvamento || respostaSalvamento.erro || respostaSalvamento.success === false) throw new Error('O servidor não confirmou o salvamento do orçamento.')
+        // Recusado: enviar() já mostrou o motivo do servidor; não o tapar com "Fale com o suporte".
+        if (!respostaSalvamento || respostaSalvamento.erro || respostaSalvamento.success === false) return
 
         removerPopup()
 
@@ -1519,8 +1520,9 @@ function rotuloVersao(v) {
 }
 const orcamentoFixo = o => o?.em_obra === true || o?.status === 'Orçamento Adjudicado'
 
-// Editar (cliente/ambientes) e Ambientes passam por aqui: escolhe a versão e, se for uma enviada, cria a seguinte.
-async function abrirEdicaoOrcamento(idOrcamento, destino = 'execucoes') {
+// Editar (cliente/ambientes), Ambientes e "Editar nova versão" passam por aqui: pergunta sempre a versão.
+// Escolher uma enviada cria a seguinte; com novaVersao, cria sempre uma nova (também a partir do rascunho).
+async function abrirEdicaoOrcamento(idOrcamento, destino = 'execucoes', novaVersao = false) {
     const continuar = () => destino === 'formulario' ? formularioOrcamento(idOrcamento) : execucoes(idOrcamento)
     overlayAguarde()
     try {
@@ -1528,14 +1530,24 @@ async function abrirEdicaoOrcamento(idOrcamento, destino = 'execucoes') {
         if (!orcamento) throw new Error('Orçamento não encontrado.')
         const lista = listaVersoesOrcamento(orcamento)
         const viva = lista.find(v => v.viva)
-        // Adjudicado/em obra: a versão fica fixa; o ecrã abre e o servidor recusa alterações aos serviços.
-        if (orcamentoFixo(orcamento) || (viva.estado !== 'enviada' && lista.length === 1)) return await continuar()
+        // Adjudicado/em obra: não há versões novas; explica em vez de abrir um ecrã onde guardar seria recusado.
+        if (orcamentoFixo(orcamento)) {
+            removerOverlay()
+            const motivo = orcamento.em_obra === true
+                ? 'Este orçamento está <b>em obra</b>'
+                : 'Este orçamento está <b>adjudicado</b>'
+            return popup({
+                titulo: 'Versão fixa',
+                mensagem: `${motivo}: a versão V${viva.numero} não pode ser alterada nem dar origem a uma nova versão.${orcamento.em_obra === true && orcamento.status !== 'Orçamento Adjudicado' ? '<br><br>Mudar o status não chega: a obra continua ativa com esta versão.' : ''}`,
+                botoes: [{ texto: 'Abrir só para consulta', img: 'concluido', funcao: `removerTodosPopups(); ${destino === 'formulario' ? `formularioOrcamento('${idOrcamento}')` : `execucoes('${idOrcamento}')`}` }]
+            })
+        }
         const proxima = Math.max(...lista.map(v => v.numero)) + 1
         const padrao = viva.estado !== 'enviada' ? viva.numero : (ultimaVersaoEnviada(lista) ?? viva.numero)
-        edicaoVersaoOrcamento = { idOrcamento, destino, viva: viva.numero, rascunho: viva.estado !== 'enviada', proxima }
+        edicaoVersaoOrcamento = { idOrcamento, destino, viva: viva.numero, rascunho: viva.estado !== 'enviada' && !novaVersao, proxima, novaVersao }
         removerOverlay()
         popup({
-            titulo: 'Que versão quer editar?',
+            titulo: novaVersao ? 'Nova versão a partir de…' : 'Que versão quer editar?',
             elemento: `<div class="orcamento-versao-escolha">
                 <p>As versões enviadas ao cliente ficam guardadas e não se alteram. Ao escolher uma delas, é criada a versão <b>V${proxima}</b>, uma cópia que pode editar.</p>
                 <select class="orcamento-versao-select" onchange="notaVersaoEdicao(this)">
@@ -1543,7 +1555,7 @@ async function abrirEdicaoOrcamento(idOrcamento, destino = 'execucoes') {
                 </select>
                 <p class="orcamento-versao-nota"></p>
             </div>`,
-            botoes: [{ texto: 'Editar', img: 'concluido', funcao: 'confirmarVersaoEdicao(this)' }]
+            botoes: [{ texto: novaVersao ? `Criar V${proxima} e editar` : 'Editar', img: 'concluido', funcao: 'confirmarVersaoEdicao(this)' }]
         })
         notaVersaoEdicao(document.querySelector('.orcamento-versao-select'))
     } catch (erro) {
@@ -1570,7 +1582,7 @@ async function confirmarVersaoEdicao(botao) {
     overlayAguarde()
     try {
         if (!(v === estado.viva && estado.rascunho))
-            await versoesOrcamentoApi('nova', { id: estado.idOrcamento, base: v })
+            await versoesOrcamentoApi('nova', { id: estado.idOrcamento, base: v, forcar: estado.novaVersao === true })
         if (janela) removerPopup(janela.id)
         edicaoVersaoOrcamento = null
         if (estado.destino === 'formulario') await formularioOrcamento(estado.idOrcamento)
@@ -1619,7 +1631,7 @@ async function mostrarVersaoExecucoes(idOrcamento) {
     const fixo = orcamentoFixo(orcamento)
     const enviada = viva.estado === 'enviada'
     const acao = fixo ? '' : enviada
-        ? `<button type="button" onclick="abrirEdicaoOrcamento('${idOrcamento}', 'execucoes')">Criar nova versão</button>`
+        ? `<button type="button" onclick="abrirEdicaoOrcamento('${idOrcamento}', 'execucoes', true)">Criar nova versão</button>`
         : `<button type="button" onclick="fixarVersaoOrcamento('${idOrcamento}')">Marcar como enviada ao cliente</button>`
     rodape.querySelector('.execucoes-versao')?.remove()
     rodape.insertAdjacentHTML('afterbegin', `<div class="execucoes-versao ${fixo || enviada ? 'fixa' : ''}">
@@ -1750,7 +1762,8 @@ function infoDocumentosOrcamento(orcamento) {
     const recusa = jsonOrcamento(recusaBruta)
     return {
         em_analise: `<div class="versoes-lista">${lista.map(v => chip(v, etiqueta(v))).join('')}</div>
-            ${viva.estado !== 'enviada' && !orcamentoFixo(orcamento) ? `<button type="button" class="versao-fixar" onclick="fixarVersaoOrcamento('${id}')">Marcar V${viva.numero} como enviada</button>` : ''}`,
+            ${viva.estado !== 'enviada' && !orcamentoFixo(orcamento) ? `<button type="button" class="versao-fixar" onclick="fixarVersaoOrcamento('${id}')">Marcar V${viva.numero} como enviada</button>` : ''}
+            ${!orcamentoFixo(orcamento) ? `<button type="button" class="versao-fixar versao-nova" onclick="abrirEdicaoOrcamento('${id}', 'execucoes', true)">Editar nova versão</button>` : ''}`,
         orcamento_aceite: ['Orçamento Aceite', 'Orçamento Adjudicado'].includes(status) && aceite ? `<div class="versoes-lista">${chip(aceite, ' · aceite')}</div>` : '',
         orcamento_adjudicado: status === 'Orçamento Adjudicado' && aceite ? `<div class="versoes-lista">${chip(aceite, ' · adjudicada')}</div>` : '',
         orcamento_recusado: status === 'Orçamento Recusado' && recusa?.motivo ? `<div class="recusa-resumo">

@@ -338,6 +338,8 @@ button.versao-chip.versao-ultima:hover:not(:disabled) { background: #2f6f9f; }
 .versao-chip.versao-ultima { background: #2f6f9f; border-color: #2f6f9f; color: #fff; font-weight: 600; }
 .versao-fixar { display: block; margin: 0 auto 6px; padding: 3px 10px; border-radius: 6px; background: #526877; color: #fff; font-size: 11px; }
 button.versao-fixar:hover:not(:disabled) { background: #41535f; }
+.versao-fixar.versao-nova { border: 1px solid #526877; background: #fff; color: #33434e; }
+button.versao-fixar.versao-nova:hover:not(:disabled) { background: #e7edf2; }
 .recusa-resumo { display: flex; flex-direction: column; gap: 2px; max-width: 260px; margin: 0 auto 6px; color: #8a2e2e; font-size: 11px; white-space: normal; }
 .recusa-resumo small { color: #52616e; }
 .orcamento-versao-escolha, .orcamento-recusa { display: flex; flex-direction: column; gap: 10px; min-width: min(460px, 80vw); max-width: 560px; padding: 14px; color: #3f4d58; text-align: left; }
