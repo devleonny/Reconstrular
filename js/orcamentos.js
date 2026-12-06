@@ -822,28 +822,42 @@ async function editarDimensoes(idItem = crypto.randomUUID()) {
         }
     }
 
+    // O seletor mostra primeiro os ambientes do orçamento e depois todos os outros, agrupados por zona,
+    // para nunca ficar vazio (orçamentos antigos não têm os ambientes guardados).
+    let todasZonas = []
     if (controles.execucoes) {
         overlayAguarde()
-        try { controles.execucoes.ambientesExtra = await ambientesSemServicos(controles.execucoes.idOrcamento, base) }
+        try {
+            const [extra, zonas] = await Promise.all([
+                ambientesSemServicos(controles.execucoes.idOrcamento, base),
+                pesquisarDB({ base: 'zonas', limite: 999 }).then(r => r?.resultados || [])
+            ])
+            todasZonas = zonas.map(z => ({ id_ambiente: String(z.id), nome_ambiente: z.ambiente, nome_zona: z.zona }))
+            controles.execucoes.ambientesExtra = [...extra, ...todasZonas]
+        }
         catch (erro) { console.warn('Falha ao carregar os ambientes do orçamento:', erro.message) }
         finally { removerOverlay() }
     }
 
-    const ambientes = [...new Map(
-        [...base, ...(controles.execucoes?.ambientesExtra || [])]
+    const opcaoAmbiente = (id, nome) => `<option value="${escaparAtributo(id)}" ${id == id_ambiente ? 'selected' : ''}>${escaparAtributo(nome)}</option>`
+    const doOrcamento = new Map(
+        [...base, ...(controles.execucoes?.ambientesExtra || []).filter(item => !todasZonas.includes(item))]
             .filter(item => item.id_ambiente)
-            .map(item => [
-                String(item.id_ambiente),
-                item.nome_ambiente || item.id_ambiente
-            ])
-    ).entries()]
+            .map(item => [String(item.id_ambiente), item.nome_ambiente || item.id_ambiente])
+    )
+    const porZona = {}
+    for (const item of todasZonas) {
+        if (doOrcamento.has(item.id_ambiente)) continue
+        ;(porZona[item.nome_zona || 'Sem zona'] ??= []).push(item)
+    }
+    const listaOrcamento = [...doOrcamento.entries()]
         .sort(([, a], [, b]) => String(a).localeCompare(String(b), 'pt-PT'))
-        .map(([id, nome]) => `
-            <option value="${id}" ${id == id_ambiente ? 'selected' : ''}>
-                ${nome}
-            </option>
-    `)
-        .join('')
+        .map(([id, nome]) => opcaoAmbiente(id, nome)).join('')
+    const ambientes = (listaOrcamento ? `<optgroup label="Deste orçamento">${listaOrcamento}</optgroup>` : '')
+        + Object.entries(porZona).sort(([a], [b]) => a.localeCompare(b, 'pt-PT'))
+            .map(([zona, itens]) => `<optgroup label="${escaparAtributo(zona)}">${itens
+                .sort((a, b) => String(a.nome_ambiente).localeCompare(String(b.nome_ambiente), 'pt-PT'))
+                .map(item => opcaoAmbiente(item.id_ambiente, item.nome_ambiente)).join('')}</optgroup>`).join('')
 
     const regras = `oninput="calcularDimensoes('${idItem}')"`
 
@@ -954,9 +968,8 @@ async function incluirServicoNoObjeto(idItem) {
         overlayAguarde()
 
         const id_campo = obVal('servico')
+        // Sem ambiente ainda: as margens e os totais carregam na mesma; o ambiente só é exigido ao guardar.
         const id_ambiente = obVal('id_ambiente')
-
-        if (!id_ambiente) throw new Error('Selecione um ambiente.')
 
         const itemAmbiente = controles.execucoes.base.find(item => item.id_ambiente == id_ambiente)
             || (controles.execucoes.ambientesExtra || []).find(item => item.id_ambiente == id_ambiente)
