@@ -568,6 +568,12 @@ async function execucoes(idOrcamento) {
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6ZM13 6l5 5"/></svg>
                         Editar orçamento
                     </button>
+
+                    <!-- Cada serviço já fica guardado ao confirmar: este botão só fecha o ecrã e volta à lista. -->
+                    <button type="button" class="execucoes-guardar" onclick="orcamentos()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
+                        Guardar
+                    </button>
                 </div>
             </div>
         `

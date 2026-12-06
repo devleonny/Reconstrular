@@ -291,6 +291,8 @@ select.orcamento-status {
 .execucoes-rodape button:hover { background: #41474d; border-color: #41474d; box-shadow: none; transform: none; }
 .execucoes-rodape svg { display: block; flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .execucoes-rodape .execucoes-editar-orcamento { margin-left: 0; }
+.execucoes-rodape button.execucoes-guardar { margin-left: auto; border-color: #2f7d4f; background: #2f7d4f; }
+.execucoes-rodape button.execucoes-guardar:hover { border-color: #256640; background: #256640; }
 .execucoes-rodape button:focus-visible { outline: 2px solid #737b83; outline-offset: 3px; }
 @media(max-width:600px) { .execucoes-rodape > button,.execucoes-rodape > div { flex: 1 1 100%; }.execucoes-rodape > div button { width: 100%; }.execucoes-rodape .execucoes-editar-orcamento { margin-left: 0; } }
 .execucoes-resumo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; width: 100%; box-sizing: border-box; padding: 9px 16px; background: #e4e7e9; border-top: 1px solid #cdd2d6; color: #414950; }
