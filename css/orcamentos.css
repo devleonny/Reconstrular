@@ -377,7 +377,7 @@ button.versao-fixar.versao-nova:hover:not(:disabled) { background: #e7edf2; }
 /* Cor nas células: ganha às linhas zebradas e ao hover da tabela. */
 .execucoes .tabela > tbody > tr.versao-item-novo > td { background: #fff4bf; }
 .execucoes .tabela > tbody > tr.versao-item-removido > td { background: #fdecec; color: #b42318; }
-.execucoes .tabela > tbody > tr.versao-item-removido td:not(:first-child) { text-decoration: line-through; text-decoration-color: #d92d20; text-decoration-thickness: 2px; }
+.execucoes .tabela > tbody > tr.versao-item-removido td:not(:first-child) { text-decoration: line-through; text-decoration-color: #d92d20; text-decoration-thickness: 1px; }
 .versao-tag-novo, .versao-tag-removido { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
 .versao-tag-novo { background: #e6cf5c; color: #4a3d00; }
 .versao-tag-removido { background: #d92d20; color: #fff; }
