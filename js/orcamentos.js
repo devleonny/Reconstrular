@@ -564,7 +564,7 @@ async function execucoes(idOrcamento) {
                         </button>
                     </div>
 
-                    <button type="button" class="execucoes-editar-orcamento" onclick="formularioOrcamento('${idOrcamento}')">
+                    <button type="button" class="execucoes-editar-orcamento" onclick="editarOrcamentoExecucoes('${idOrcamento}')">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6ZM13 6l5 5"/></svg>
                         Editar orçamento
                     </button>
@@ -786,7 +786,38 @@ function atualizarTotaisMargemOrcamento(modal, quantidade) {
     resumo.innerHTML = `<div><small>Quantidade total</small><strong>${Number(quantidade).toLocaleString('pt-BR', {maximumFractionDigits:6})}</strong></div><div><small>Valor unitário</small><strong>${dinheiro(calculo.alterado)}</strong></div><div><small>Original</small><del>${dinheiro(original)}</del></div><div><small>Total alterado</small><strong>${dinheiro(alterado)}</strong></div><div><small>Diferença</small><span>${dinheiro(diferenca)} (${percentual.toLocaleString('pt-BR', {maximumFractionDigits:2})}%)</span></div>`
 }
 
+// Antes de qualquer edição no ecrã de serviços: versão enviada ou orçamento fixo não se editam aqui.
+async function versaoEditavelOrcamento(idOrcamento) {
+    overlayAguarde()
+    try {
+        const orcamento = await recuperarDado('dados_orcamentos', idOrcamento)
+        if (!orcamento) throw new Error('Orçamento não encontrado.')
+        const viva = listaVersoesOrcamento(orcamento).find(v => v.viva)
+        if (orcamentoFixo(orcamento)) {
+            popup({ titulo: 'Versão fixa', mensagem: `Este orçamento está <b>${orcamento.em_obra === true ? 'em obra' : 'adjudicado'}</b>: a versão V${viva.numero} não pode ser alterada.` })
+            return false
+        }
+        if (viva.estado === 'enviada') {
+            popup({
+                titulo: 'Versão já enviada',
+                mensagem: `A versão <b>V${viva.numero}</b> já foi enviada ao cliente e não pode ser alterada. Para fazer alterações, crie uma nova versão.`,
+                botoes: [{ texto: 'Criar nova versão', img: 'concluido', funcao: `removerTodosPopups(); abrirEdicaoOrcamento('${idOrcamento}', 'execucoes', true)` }]
+            })
+            return false
+        }
+        return true
+    } catch (erro) {
+        popup({ mensagem: escaparAtributo(erro.message || 'Não foi possível verificar a versão do orçamento.') })
+        return false
+    } finally { removerOverlay() }
+}
+
+async function editarOrcamentoExecucoes(idOrcamento) {
+    if (await versaoEditavelOrcamento(idOrcamento)) await formularioOrcamento(idOrcamento)
+}
+
 async function editarDimensoes(idItem = crypto.randomUUID()) {
+    if (controles?.execucoes?.idOrcamento && !(await versaoEditavelOrcamento(controles.execucoes.idOrcamento))) return
 
     const base = (controles?.execucoes?.base || [])
     const {
