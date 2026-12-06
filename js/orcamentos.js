@@ -730,7 +730,7 @@ function criarLinhaExecucoes(dados) {
 
     const tds = `
         <td class="orcamento-celula-editar ${comparacao ? 'com-versao' : ''}">
-            ${destaque ? `<span class="versao-tag-novo">${anterior ? 'Alterado' : 'Novo'}</span>` : ''}
+            ${comparacao && !anterior ? '<span class="versao-tag-novo">Novo</span>' : ''}
             <button type="button" class="orcamento-editar-servico" onclick="editarDimensoes('${id}')" title="Editar serviço" aria-label="Editar serviço"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6ZM13 6l5 5M3 21l5-1-4-4"/></svg></button>
         </td>
 
@@ -753,14 +753,14 @@ function criarLinhaExecucoes(dados) {
         <td style="white-space: nowrap;" name="total">${total === 0 ? `<span class="orcamento-total-zerado" title="Valor total zerado">${dinheiro(total)}</span>` : dinheiro(total)}</td>
     `
 
-    return `${alterado ? criarLinhaRemovidaExecucoes(anterior, 'Anterior') : ''}<tr data-campos="S" id="${id}" ${destaque ? 'class="versao-item-novo"' : ''}>${tds}</tr>`
+    return `${alterado ? criarLinhaRemovidaExecucoes(anterior, '') : ''}<tr data-campos="S" id="${id}" ${destaque ? 'class="versao-item-novo"' : ''}>${tds}</tr>`
 }
 
 // Linha da versão de origem riscada a vermelho: item removido, ou o estado anterior de um item alterado.
 function criarLinhaRemovidaExecucoes(item, rotulo = 'Removido') {
     const quantidade = Number(item.quantidade) || 0, unitario = Number(item.unitario) || 0
     return `<tr class="versao-item-removido" title="${rotulo === 'Removido' ? 'Removido nesta versão' : 'Como estava na versão anterior'}">
-        <td><span class="versao-tag-removido">${rotulo}</span></td>
+        <td>${rotulo ? `<span class="versao-tag-removido">${rotulo}</span>` : ''}</td>
         <td>${item.nome_ambiente || ''}</td>
         <td>${item.descricao || ''}</td>
         <td>${item.descricaoExtra || ''}</td>
