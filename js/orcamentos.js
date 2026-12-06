@@ -1649,11 +1649,15 @@ function atualizarSelectStatusOrcamento(idOrcamento, status) {
 async function guardarStatusOrcamento(idOrcamento, dados, botao = null) {
     overlayAguarde()
     try {
-        await versoesOrcamentoApi('status', { id: idOrcamento, ...dados })
+        const antes = dados.status === 'Em Análise' ? await recuperarDado('dados_orcamentos', idOrcamento).catch(() => null) : null
+        const resultado = await versoesOrcamentoApi('status', { id: idOrcamento, ...dados })
         const janela = botao?.closest('.popup')
         if (janela) removerPopup(janela.id)
         atualizarSelectStatusOrcamento(idOrcamento, dados.status)
         await paginacao()
+        // Voltar a Em Análise com a versão fixa cria a seguinte no servidor: avisa qual ficou em edição.
+        if (antes && resultado?.versao_atual > (Number(antes.versao_atual) || 1))
+            popup({ mensagem: `Orçamento reaberto: foi criada a versão <b>V${resultado.versao_atual}</b> para edição. As versões anteriores ficam como estavam.` })
     } catch (erro) {
         popup({ mensagem: escaparAtributo(erro.message) })
     } finally { removerOverlay() }
