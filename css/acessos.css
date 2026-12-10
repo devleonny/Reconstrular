@@ -13,8 +13,13 @@
 .ac-lista { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
 .ac-itens { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
 .ac-item { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; flex: none; gap: 4px; padding: 9px 11px; border: 1px solid #e3e8ec; border-radius: 9px; background: #f6f8fb; text-align: left; cursor: pointer; font: inherit; color: inherit; }
-.ac-item:hover { background: #eef4fa; }
-.ac-item.ativo { border-color: #1f6fb2; background: #e3eefa; }
+/* Mais específico que o button:hover global (estilo.css), que pintava o cartão do cinzento das etiquetas. */
+.ac-itens button.ac-item:hover:not(:disabled) { background: #eef4fa; border-color: #a9c4e0; }
+.ac-itens button.ac-item.ativo { border-color: #1f6fb2; background: #e3eefa; }
+/* Etiquetas dos cartões: fundo branco com contorno, legíveis no cartão normal, no hover e no selecionado. */
+.ac-item .ac-tag { background: #fff; border: 1px solid #d5dde3; color: #44535f; }
+.ac-item .ac-tag.ac-ajuste { background: #fff1cc; border-color: #f0d98a; color: #8a6100; }
+.ac-item .ac-tag.ac-menos { background: #fbe1e1; border-color: #f0b9b9; color: #a12a2a; }
 .ac-item.ac-desligado { opacity: .6; }
 .ac-item-nome { font-weight: 600; font-size: 13.5px; color: #1f2a31; }
 .ac-item-detalhe { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; align-items: center; font-size: 12px; color: #6f7b84; }
