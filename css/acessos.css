@@ -2,6 +2,12 @@
 /* A página ocupa a altura da tela e não rola: rolam só as listas, a árvore e o histórico. */
 .acesso.ac-pagina { width: 100%; max-width: none; margin: 0; flex: 1 1 auto; min-height: 0; max-height: 100%; overflow: hidden; }
 .ac-pagina .acesso-topo { flex: none; }
+.acesso.ac-pagina { gap: 12px; padding: 16px 20px 18px; }
+.ac-topo { align-items: center; padding-bottom: 10px; }
+.ac-topo h2 { font-size: 20px; }
+.ac-ajuda { flex: 1 1 260px; font-size: 12.5px; color: #6f7b84; }
+.ac-ajuda summary { cursor: pointer; color: #1f6fb2; font-weight: 600; width: fit-content; }
+.ac-ajuda p { margin: 6px 0 0; line-height: 1.5; }
 .ac-abas { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: #eef1f4; }
 .ac-abas button { padding: 7px 14px; border: 0; border-radius: 8px; background: transparent; color: #4a5a66; font-weight: 600; font-size: 13px; cursor: pointer; }
 .ac-abas button.ativo { background: #fff; color: #1f2a31; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
@@ -30,14 +36,20 @@
 .ac-menos { background: #fbe1e1; color: #a12a2a; }
 .ac-ajuste { background: #fff1cc; color: #8a6100; }
 
-.ac-editor { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 14px 16px; border: 1px solid #dfe5ea; border-radius: 12px; }
+.ac-editor { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 12px 14px; border: 1px solid #dfe5ea; border-radius: 12px; }
 .ac-editor-topo small { color: #6f7b84; }
-.ac-editor-titulo { font-size: 17px; font-weight: 700; color: #1f2a31; }
-.ac-resumo { padding: 8px 12px; border-radius: 8px; background: #eef4fa; color: #1f4f7a; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ac-editor-cabeca { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ac-editor-cabeca .ac-editor-topo { display: flex; flex-direction: column; min-width: 0; }
+.ac-editor-cabeca .ac-resumo { flex: 1 1 240px; }
+.ac-editor-cabeca .ac-guardar { margin-left: auto; }
+.ac-editor-titulo { line-height: 1.2; font-size: 17px; font-weight: 700; color: #1f2a31; }
+.ac-resumo { padding: 6px 12px; border-radius: 8px; background: #eef4fa; color: #1f4f7a; font-size: 12.5px; line-height: 1.6; }
+.ac-resumo .ac-link { display: inline; }
 .ac-link { padding: 2px 6px; border: 0; background: none; color: #1f6fb2; font-weight: 600; font-size: 12.5px; cursor: pointer; }
 .ac-link:hover { text-decoration: underline; }
 .ac-arvore-topo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.ac-arvore-topo .ac-input { flex: 1 1 200px; width: auto; }
+.ac-arvore-topo .ac-input { flex: 1 1 200px; width: auto; padding: 6px 10px; }
+.ac-arvore-topo .ac-link { padding: 4px 6px; }
 
 .ac-editor > * { flex: none; }
 .ac-editor > .ac-arvore { flex: 1 1 auto; min-height: 0; }
@@ -49,8 +61,7 @@
 .ac-tipo { font-size: 10.5px; color: #8a959d; text-transform: uppercase; letter-spacing: .03em; }
 .ac-descricao { flex-basis: 100%; padding-left: 44px; color: #6f7b84; font-weight: 400; font-size: 12px; }
 
-.ac-rodape { display: flex; justify-content: flex-end; }
-.ac-guardar { padding: 9px 22px; border: 0; border-radius: 8px; background: #1f6fb2; color: #fff; font-weight: 700; cursor: pointer; }
+.ac-guardar { padding: 8px 22px; border: 0; border-radius: 8px; background: #1f6fb2; color: #fff; font-weight: 700; cursor: pointer; }
 .ac-guardar:hover { background: #185c94; }
 
 .ac-historico { grid-column: 1 / -1; grid-row: 1 / -1; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }

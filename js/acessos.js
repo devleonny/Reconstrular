@@ -144,14 +144,15 @@ function desenharCentralAcessos() {
     const abas = [['perfis', 'Cargos'], ['usuarios', 'Colaboradores'], ['historico', 'Histórico']]
     tela.innerHTML = `
         <section class="acesso ac-pagina">
-            <div class="acesso-topo">
-                <div>
-                    <h2>Central de Acessos</h2>
+            <div class="acesso-topo ac-topo">
+                <h2>Central de Acessos</h2>
+                <details class="ac-ajuda">
+                    <summary>Como funciona</summary>
                     <p>Cada cargo tem as suas telas. No colaborador, o que for diferente do cargo dele fica como ajuste:
                         <span class="ac-tag ac-mais">+ a mais</span> <span class="ac-tag ac-menos">− a menos</span>.
                         Mudar um cargo muda todos os que o ocupam (os ajustes de cada um ficam).</p>
-                    <p class="acesso-nota">O cargo de cada pessoa continua a ser definido no cadastro e no Organizador Hierárquico, e é ele (com a região) que decide que pessoas, cidades e registos cada um vê dentro das telas.</p>
-                </div>
+                    <p>O cargo de cada pessoa continua a ser definido no cadastro e no Organizador Hierárquico, e é ele (com a região) que decide que pessoas, cidades e registos cada um vê dentro das telas.</p>
+                </details>
                 <div class="ac-abas" role="group" aria-label="O que ver">${abas.map(([k, t]) =>
                     `<button type="button" class="${estadoAcessos.aba === k ? 'ativo' : ''}" onclick="trocarAbaAcessos('${k}')">${t}</button>`).join('')}</div>
             </div>
@@ -285,9 +286,7 @@ function resumoUsuarioAcessos() {
     const mais = [...estadoAcessos.marcados].filter(c => !base.has(c)).length
     const menos = [...base].filter(c => !estadoAcessos.marcados.has(c)).length
     return mais || menos
-        ? `Segue o cargo <b>${escAc(nomeFuncaoAc(u.funcao))}</b> com ajustes:
-           ${mais ? `<span class="ac-tag ac-mais">+${mais} a mais</span>` : ''}
-           ${menos ? `<span class="ac-tag ac-menos">−${menos} a menos</span>` : ''}
+        ? `Segue o cargo <b>${escAc(nomeFuncaoAc(u.funcao))}</b> com ajustes:${mais ? ` <span class="ac-tag ac-mais">+${mais} a mais</span>` : ''}${menos ? ` <span class="ac-tag ac-menos">−${menos} a menos</span>` : ''}
            <button type="button" class="ac-link" onclick="voltarAoPerfilAcessos()">Voltar ao cargo</button>`
         : `Igual ao cargo <b>${escAc(nomeFuncaoAc(u.funcao))}</b>, sem ajustes.`
 }
@@ -315,7 +314,10 @@ function desenharEditorAcessos() {
             <div class="ac-resumo">${p?.usuarios ? `${p.usuarios} colaborador(es) com este cargo recebem a mudança ao guardar.` : 'Ninguém ocupa este cargo ainda: quem o receber no Organizador Hierárquico fica com estas telas.'}</div>`
     }
     alvo.innerHTML = `
-        ${cabecalho}
+        <div class="ac-editor-cabeca">
+            ${cabecalho}
+            <button type="button" class="ac-guardar" onclick="guardarEditorAcessos()">Guardar</button>
+        </div>
         <div class="ac-arvore-topo">
             <input class="ac-input" placeholder="Procurar tela…" value="${escAc(estadoAcessos.buscaArvore)}"
                 oninput="estadoAcessos.buscaArvore = this.value; desenharArvoreAcessos()">
@@ -324,10 +326,7 @@ function desenharEditorAcessos() {
             <button type="button" class="ac-link" onclick="marcarTudoAcessos(true)">Marcar tudo</button>
             <button type="button" class="ac-link" onclick="marcarTudoAcessos(false)">Desmarcar tudo</button>
         </div>
-        <div class="ac-arvore" data-ac-arvore></div>
-        <div class="ac-rodape">
-            <button type="button" class="ac-guardar" onclick="guardarEditorAcessos()">Guardar</button>
-        </div>`
+        <div class="ac-arvore" data-ac-arvore></div>`
     desenharArvoreAcessos()
 }
 
