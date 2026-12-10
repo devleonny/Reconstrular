@@ -1,6 +1,23 @@
 let menusAbertos = {}
 
+// Com a Central de Acessos (js/acessos.js): cada tela aparece se a pessoa tiver a chave dela ("acesso");
+// um grupo aparece se alguma tela dele aparecer. Sem as chaves (servidor antigo) valem as regras antigas
+// (permitido/bloqueio/legado), que também servem de padrão inicial no servidor (SCRIPTS/acessos_catalogo.js).
 function podeExibirMenu(item, funcao) {
+    // Condição do próprio aparelho (ex.: "Instalar App" só enquanto o app não está instalado).
+    if (typeof item?.exibir === 'function' && !item.exibir()) {
+        return false
+    }
+
+    if (typeof centralAcessosAtiva === 'function' && centralAcessosAtiva()) {
+        if (item?.sub?.length) return item.sub.some(sub => podeExibirMenu(sub, funcao))
+        return !item?.acesso || pode(item.acesso)
+    }
+
+    if (typeof item?.legado === 'function' && !item.legado()) {
+        return false
+    }
+
     const permitido = Array.isArray(item?.permitido) ? item.permitido : []
     const bloqueio = Array.isArray(item?.bloqueio) ? item.bloqueio : []
 
@@ -9,11 +26,6 @@ function podeExibirMenu(item, funcao) {
     }
 
     if (bloqueio.includes(funcao)) {
-        return false
-    }
-
-    // Condição do próprio aparelho (ex.: "Instalar App" só enquanto o app não está instalado).
-    if (typeof item?.exibir === 'function' && !item.exibir()) {
         return false
     }
 
@@ -167,7 +179,7 @@ const esquemaBotoes = {
     inicial: [
         {
             nome: 'Início',
-            funcao: 'telaInicial',
+            acesso: 'inicio.ver', funcao: 'telaInicial',
             bloqueio: ['Trabalhador'],
             img: 'home'
         },
@@ -176,9 +188,9 @@ const esquemaBotoes = {
             img: 'cracha',
             bloqueio: ['Trabalhador'],
             sub: [
-                { nome: 'Ver Colaboradores', funcao: 'telaColaboradores', img: 'cracha' },
-                { nome: 'Organizador Hierárquico', funcao: 'telaMapaDelegacao', img: 'zona' },
-                { nome: 'Histórico de Edições', bloqueio: ['Encarregado de Obra'], funcao: 'historicoColaborador', img: 'relogio' }
+                { nome: 'Ver Colaboradores', acesso: 'colaboradores.ver', funcao: 'telaColaboradores', img: 'cracha' },
+                { nome: 'Organizador Hierárquico', acesso: 'colaboradores.organizador', funcao: 'telaMapaDelegacao', img: 'zona' },
+                { nome: 'Histórico de Edições', bloqueio: ['Encarregado de Obra'], acesso: 'colaboradores.historico', funcao: 'historicoColaborador', img: 'relogio' }
             ]
         },
         {
@@ -186,14 +198,14 @@ const esquemaBotoes = {
             img: 'relogio',
             bloqueio: ['Trabalhador'],
             sub: [
-                { nome: 'Painel', funcao: 'telaAssiduidade', img: 'home' },
-                { nome: 'Folha de Ponto', funcao: 'telaAssiduidadeFolha', img: 'pdf' },
-                { nome: 'Registos', funcao: 'telaAssiduidadeRegistos', img: 'relogio' },
-                { nome: 'Por Validar', funcao: 'telaAssiduidadeInvalidadas', img: 'checklist' },
-                { nome: 'Horas Trabalhadas', funcao: 'telaAssiduidadeHoras', img: 'planilha' },
-                { nome: 'Férias e Ausências', funcao: 'telaAssiduidadeAusencias', img: 'checklist' },
-                { nome: 'Locais de Trabalho', funcao: 'telaAssiduidadeLocais', img: 'zona' },
-                { nome: 'Funcionários', funcao: 'telaAssiduidadeFuncionarios', img: 'cracha' }
+                { nome: 'Painel', acesso: 'ponto.painel', funcao: 'telaAssiduidade', img: 'home' },
+                { nome: 'Folha de Ponto', acesso: 'ponto.folha', funcao: 'telaAssiduidadeFolha', img: 'pdf' },
+                { nome: 'Registos', acesso: 'ponto.registos', funcao: 'telaAssiduidadeRegistos', img: 'relogio' },
+                { nome: 'Por Validar', acesso: 'ponto.por_validar', funcao: 'telaAssiduidadeInvalidadas', img: 'checklist' },
+                { nome: 'Horas Trabalhadas', acesso: 'ponto.horas', funcao: 'telaAssiduidadeHoras', img: 'planilha' },
+                { nome: 'Férias e Ausências', acesso: 'ponto.ausencias', funcao: 'telaAssiduidadeAusencias', img: 'checklist' },
+                { nome: 'Locais de Trabalho', acesso: 'ponto.locais', funcao: 'telaAssiduidadeLocais', img: 'zona' },
+                { nome: 'Funcionários', acesso: 'ponto.funcionarios', funcao: 'telaAssiduidadeFuncionarios', img: 'cracha' }
             ]
         },
         {
@@ -201,8 +213,8 @@ const esquemaBotoes = {
             bloqueio: ['Trabalhador'],
             img: 'obras',
             sub: [
-                { nome: 'Ver Obras', funcao: 'telaObras', img: 'obras' },
-                { nome: 'Adicionar Obra', funcao: 'adicionarObra', img: 'baixar' }
+                { nome: 'Ver Obras', acesso: 'obras.ver', funcao: 'telaObras', img: 'obras' },
+                { nome: 'Adicionar Obra', acesso: 'obras.adicionar', funcao: 'adicionarObra', img: 'baixar' }
             ]
         },
         {
@@ -210,8 +222,8 @@ const esquemaBotoes = {
             bloqueio: ['Trabalhador'],
             img: 'pessoas',
             sub: [
-                { nome: 'Ver Clientes', funcao: 'telaClientes', img: 'pessoas' },
-                { nome: 'Adicionar Cliente', funcao: 'formularioCliente', img: 'baixar' }
+                { nome: 'Ver Clientes', acesso: 'clientes.ver', funcao: 'telaClientes', img: 'pessoas' },
+                { nome: 'Adicionar Cliente', acesso: 'clientes.adicionar', funcao: 'formularioCliente', img: 'baixar' }
             ]
         },
         {
@@ -219,9 +231,9 @@ const esquemaBotoes = {
             bloqueio: ['Trabalhador'],
             img: 'contas',
             sub: [
-                { nome: 'Verificar Despesas', funcao: 'verificarDespesas', img: 'contas' },
-                { nome: 'Despesas Extras', funcao: 'telaDespesasExtras', img: 'caixa' },
-                { nome: 'Fornecedores', funcao: 'telaFornecedores', img: 'fornecedor' },
+                { nome: 'Verificar Despesas', acesso: 'despesas.verificar', funcao: 'verificarDespesas', img: 'contas' },
+                { nome: 'Despesas Extras', acesso: 'despesas.extras', funcao: 'telaDespesasExtras', img: 'caixa' },
+                { nome: 'Fornecedores', acesso: 'despesas.fornecedores', funcao: 'telaFornecedores', img: 'fornecedor' },
 
             ]
         },
@@ -230,8 +242,8 @@ const esquemaBotoes = {
             bloqueio: ['Trabalhador'],
             img: 'orcamentos',
             sub: [
-                { nome: 'Ver Orçamentos', funcao: 'orcamentos', img: 'orcamentos' },
-                { nome: 'Criar Orçamento', funcao: 'formularioOrcamento', img: 'baixar' },
+                { nome: 'Ver Orçamentos', acesso: 'orcamentos.ver', funcao: 'orcamentos', img: 'orcamentos' },
+                { nome: 'Criar Orçamento', acesso: 'orcamentos.criar', funcao: 'formularioOrcamento', img: 'baixar' },
                 {
                     permitido: [
                         'CEO',
@@ -240,7 +252,7 @@ const esquemaBotoes = {
                         'Coordenador Operativo'
                     ],
                     nome: 'Edição de Zonas',
-                    funcao: 'telaZonas',
+                    acesso: 'orcamentos.zonas', funcao: 'telaZonas',
                     img: 'zona'
                 },
             ]
@@ -250,31 +262,31 @@ const esquemaBotoes = {
             permitido: ['CEO', 'Diretor Operativo', 'Diretor Programador'],
             img: 'configuracoes',
             sub: [
-                { nome: 'Criar Composição', funcao: 'edicaoItem', img: 'baixar' },
-                { nome: 'Ativas', funcao: 'telaPrecos', img: 'preco' },
-                { nome: 'Desativadas', funcao: 'telaPrecosDesativada', img: 'preco_neg' },
-                { nome: 'Materiais', funcao: 'telaMateriais', img: 'caixa' },
-                { nome: 'Ferramentas', funcao: 'telaFerramentas', img: 'ferramentas' },
-                { nome: 'Mão de Obra', funcao: 'telaMaoObra', img: 'colaborador' },
+                { nome: 'Criar Composição', acesso: 'composicoes.criar', funcao: 'edicaoItem', img: 'baixar' },
+                { nome: 'Ativas', acesso: 'composicoes.ativas', funcao: 'telaPrecos', img: 'preco' },
+                { nome: 'Desativadas', acesso: 'composicoes.desativadas', funcao: 'telaPrecosDesativada', img: 'preco_neg' },
+                { nome: 'Materiais', acesso: 'composicoes.materiais', funcao: 'telaMateriais', img: 'caixa' },
+                { nome: 'Ferramentas', acesso: 'composicoes.ferramentas', funcao: 'telaFerramentas', img: 'ferramentas' },
+                { nome: 'Mão de Obra', acesso: 'composicoes.mao_obra', funcao: 'telaMaoObra', img: 'colaborador' },
             ]
         },
         {
             nome: 'Objetivos',
             // CEO, Diretor Programador e Diretor Operacional veem tudo; coordenadores só a sua zona (revisão 26/11/2026).
-            exibir: () => typeof podeVerObjetivos === 'function' && podeVerObjetivos(),
+            legado: () => typeof podeVerObjetivos === 'function' && podeVerObjetivos(),
             img: 'objetivo',
-            funcao: 'telaObjetivos'
+            acesso: 'objetivos.ver', funcao: 'telaObjetivos'
         },
         {
             nome: 'Marketing',
             permitido: ['CEO', 'Diretor Programador'],
             img: 'megafone',
             sub: [
-                { nome: 'Histórico', funcao: 'telaMarketing', img: 'relogio' },
-                { nome: 'Angariar Clientes', funcao: 'novaPublicacaoCliente', img: 'pessoas' },
-                { nome: 'Angariar Parceiros', funcao: 'novaVagaParceiro', img: 'colaborador' },
-                { nome: 'Publicação para o Feed', funcao: 'novaPublicacaoFeed', img: 'foto' },
-                { nome: 'Avaliação', funcao: 'avaliacaoMarketing', img: 'grafico' }
+                { nome: 'Histórico', acesso: 'marketing.historico', funcao: 'telaMarketing', img: 'relogio' },
+                { nome: 'Angariar Clientes', acesso: 'marketing.clientes', funcao: 'novaPublicacaoCliente', img: 'pessoas' },
+                { nome: 'Angariar Parceiros', acesso: 'marketing.parceiros', funcao: 'novaVagaParceiro', img: 'colaborador' },
+                { nome: 'Publicação para o Feed', acesso: 'marketing.feed', funcao: 'novaPublicacaoFeed', img: 'foto' },
+                { nome: 'Avaliação', acesso: 'marketing.avaliacao', funcao: 'avaliacaoMarketing', img: 'grafico' }
             ]
         },
         {
@@ -282,9 +294,9 @@ const esquemaBotoes = {
             img: 'checklist',
             bloqueio: ['Trabalhador'],
             sub: [
-                { nome: 'Ver Tarefas', funcao: 'telaTarefas', img: 'checklist' },
-                { nome: 'Histórico', funcao: 'historicoTarefas', img: 'relogio' },
-                { nome: 'Adicionar Tarefa', funcao: 'gerenciarTarefa', img: 'baixar' }
+                { nome: 'Ver Tarefas', acesso: 'tarefas.ver', funcao: 'telaTarefas', img: 'checklist' },
+                { nome: 'Histórico', acesso: 'tarefas.historico', funcao: 'historicoTarefas', img: 'relogio' },
+                { nome: 'Adicionar Tarefa', acesso: 'tarefas.adicionar', funcao: 'gerenciarTarefa', img: 'baixar' }
             ]
         },
         {
@@ -292,16 +304,23 @@ const esquemaBotoes = {
             img: 'chat',
             bloqueio: ['Trabalhador'],
             sub: [
-                { nome: 'Ver Chats', funcao: 'painelChat', img: 'chat' },
-                { nome: 'Enviar Mensagem', funcao: 'balaoMensagem', img: 'carta' }
+                { nome: 'Ver Chats', acesso: 'chat.ver', funcao: 'painelChat', img: 'chat' },
+                { nome: 'Enviar Mensagem', acesso: 'chat.enviar', funcao: 'balaoMensagem', img: 'carta' }
             ]
         },
         {
             nome: 'E-mails',
-            funcao: 'telaEmails',
+            acesso: 'emails.ver', funcao: 'telaEmails',
             bloqueio: ['Trabalhador'],
             img: 'carta'
             
+        },
+        {
+            // Só a administração (CEO e Diretor Programador); não depende das chaves, para nunca ficar trancada fora.
+            nome: 'Central de Acessos',
+            funcao: 'telaCentralAcessos',
+            img: 'configuracoes',
+            exibir: () => typeof ehAdministracaoAcessos === 'function' && ehAdministracaoAcessos()
         },
         {
             nome: 'O meu acesso',

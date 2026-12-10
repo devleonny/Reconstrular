@@ -233,6 +233,10 @@ async function validarAcesso() {
             return false
         }
 
+        // Chaves da Central de Acessos atualizadas a cada ligação (sessões abertas antes da central também as recebem).
+        const dados = await resp.json().catch(() => ({}))
+        if (Array.isArray(dados.acessos)) aplicarMeusAcessos(dados.acessos)
+
         return true
     } catch (err) {
         // Falha de rede não encerra a sessão: antes, abrir o app sem internet mandava para o login.
@@ -362,6 +366,9 @@ function comunicacao() {
         }
 
         // E-mail recebido ou status de envio alterado na própria caixa.
+        // A administração mudou os acessos desta pessoa na Central de Acessos: o menu muda na hora.
+        if (tipo === 'acessos_alterados') await recarregarMeusAcessos()
+
         if (tipo === 'email') {
             if (!window.recarregarEmails?.()) window.atualizarContadorEmails?.()
         }

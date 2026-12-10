@@ -28,7 +28,8 @@ function objetivoTempo(valor) {
 }
 
 async function telaObjetivos() {
-    if (!podeVerObjetivos()) return popup({ mensagem: 'Os objetivos só estão disponíveis para a administração, diretores e coordenadores.' })
+    // Com a Central de Acessos manda a chave objetivos.ver (js/acessos.js); sem ela, a regra antiga.
+    if (centralAcessosAtiva() ? !pode('objetivos.ver') : !podeVerObjetivos()) return popup({ mensagem: 'Os objetivos só estão disponíveis para a administração, diretores e coordenadores.' })
     const consulta = ++objetivosConsulta
     titulo.textContent = 'Objetivos'
     const tabela = await modTab({ base: 'vw_objetivos', pag: 'objetivosDistritos', body: 'objetivosDistritos',
