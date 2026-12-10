@@ -1,6 +1,6 @@
 // Central de Acessos (como a do GCS; servidor: RECONST/SCRIPTS/acessos.js e acessos_catalogo.js).
-// Árvore módulo → tela; o perfil é a função do colaborador (CEO, Diretor…, Trabalhador) e, por pessoa,
-// guardam-se só os ajustes (a mais / a menos). Só a administração (CEO e Diretor Programador) abre a central.
+// Árvore módulo → tela; cada cargo do Organizador Hierárquico (CEO, Diretor…, Trabalhador) tem as suas telas e,
+// por colaborador, guardam-se só os ajustes (a mais / a menos). Só a administração (CEO e Diretor Programador) abre a central.
 //
 // No resto do front: pode('chave') diz se quem tem a sessão tem a tela. As chaves vêm do servidor no login,
 // na renovação do token e no /validar-token (acesso.acessos). Sem elas (servidor antigo), o menu usa as regras antigas.
@@ -57,10 +57,10 @@ function aplicarMeusAcessos(lista) {
 // ---------------------------------------------------------------- central
 
 const estadoAcessos = {
-    aba: 'usuarios',
+    aba: 'perfis',
     catalogo: [],
     itens: new Map(),       // chave -> { chave, nome, tipo, pai, filhos: [chaves], caminho, descricao }
-    perfis: [],             // [{ funcao, itens, usuarios }]
+    perfis: [],             // cargos: [{ funcao, tipo, itens, usuarios }]
     usuarios: [],           // [{ id, usuario, nome, funcao, bloqueado, adicionados, removidos }]
     busca: '',
     buscaArvore: '',
@@ -70,7 +70,19 @@ const estadoAcessos = {
     alterado: false
 }
 const escAc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-const nomeFuncaoAc = f => f || 'Sem função'
+const nomeFuncaoAc = f => f || 'Sem cargo'
+// Níveis da hierarquia (delegacao.funcoes.tipo), do topo para a base.
+const NIVEIS_AC = [['ceo', 'CEO'], ['diretor', 'Direção'], ['coordenador', 'Coordenação'], ['encarregado', 'Encarregados'], ['trabalhador', 'Trabalhadores'], ['', 'Sem cargo']]
+const nivelAc = tipo => { const i = NIVEIS_AC.findIndex(([t]) => t === (tipo || '')); return i < 0 ? NIVEIS_AC.length : i }
+const tipoCargoAc = funcao => estadoAcessos.perfis.find(p => p.funcao === funcao)?.tipo || ''
+const ordemCargosAc = (a, b) => nivelAc(a.tipo) - nivelAc(b.tipo) || ordemAc(nomeFuncaoAc(a.funcao), nomeFuncaoAc(b.funcao))
+// Lista agrupada por nível, com um título por grupo.
+function agruparPorNivelAc(lista, tipoDe, desenhar) {
+    return NIVEIS_AC.map(([tipo, rotulo]) => {
+        const doNivel = lista.filter(x => (tipoDe(x) || '') === tipo)
+        return doNivel.length ? `<div class="ac-grupo">${rotulo}</div>${doNivel.map(desenhar).join('')}` : ''
+    }).join('')
+}
 const normalizarAc = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const ordemAc = (a, b) => String(a).localeCompare(String(b), 'pt-PT', { sensitivity: 'base', numeric: true })
 
@@ -115,7 +127,7 @@ async function telaCentralAcessos() {
         estadoAcessos.catalogo = catalogo
         estadoAcessos.itens = new Map()
         indexarCatalogoAcessos(catalogo)
-        estadoAcessos.perfis = perfis.sort((a, b) => ordemAc(nomeFuncaoAc(a.funcao), nomeFuncaoAc(b.funcao)))
+        estadoAcessos.perfis = perfis.sort(ordemCargosAc)
         estadoAcessos.usuarios = usuarios.sort((a, b) => a.bloqueado - b.bloqueado || ordemAc(a.nome, b.nome))
         estadoAcessos.selecionado = null
         estadoAcessos.alterado = false
@@ -129,16 +141,16 @@ async function telaCentralAcessos() {
 }
 
 function desenharCentralAcessos() {
-    const abas = [['usuarios', 'Utilizadores'], ['perfis', 'Perfis (funções)'], ['historico', 'Histórico']]
+    const abas = [['perfis', 'Cargos'], ['usuarios', 'Colaboradores'], ['historico', 'Histórico']]
     tela.innerHTML = `
         <section class="acesso ac-pagina">
             <div class="acesso-topo">
                 <div>
                     <h2>Central de Acessos</h2>
-                    <p>O perfil é a função da pessoa e dá as marcações de base. No utilizador, o que for diferente do perfil fica como ajuste dele:
+                    <p>Cada cargo tem as suas telas. No colaborador, o que for diferente do cargo dele fica como ajuste:
                         <span class="ac-tag ac-mais">+ a mais</span> <span class="ac-tag ac-menos">− a menos</span>.
-                        Mudar um perfil muda todos os que têm essa função (os ajustes de cada um ficam).</p>
-                    <p class="acesso-nota">A função continua a ser definida no cadastro do colaborador e no Organizador Hierárquico: é ela que decide que pessoas, cidades e registos cada um vê dentro das telas.</p>
+                        Mudar um cargo muda todos os que o ocupam (os ajustes de cada um ficam).</p>
+                    <p class="acesso-nota">O cargo de cada pessoa continua a ser definido no cadastro e no Organizador Hierárquico, e é ele (com a região) que decide que pessoas, cidades e registos cada um vê dentro das telas.</p>
                 </div>
                 <div class="ac-abas" role="group" aria-label="O que ver">${abas.map(([k, t]) =>
                     `<button type="button" class="${estadoAcessos.aba === k ? 'ativo' : ''}" onclick="trocarAbaAcessos('${k}')">${t}</button>`).join('')}</div>
@@ -169,12 +181,12 @@ function desenharCorpoAcessos() {
     if (estadoAcessos.aba === 'historico') return desenharHistoricoAcessos(corpo)
     corpo.innerHTML = `
         <div class="ac-lista">
-            <input class="ac-input" placeholder="${estadoAcessos.aba === 'usuarios' ? 'Nome, utilizador ou função…' : 'Função…'}"
+            <input class="ac-input" placeholder="${estadoAcessos.aba === 'usuarios' ? 'Nome, utilizador ou cargo…' : 'Cargo…'}"
                 value="${escAc(estadoAcessos.busca)}" oninput="estadoAcessos.busca = this.value; desenharListaAcessos()">
             <div class="ac-itens" data-ac-lista></div>
         </div>
         <div class="ac-editor" data-ac-editor>
-            <div class="acesso-vazio">${estadoAcessos.aba === 'usuarios' ? 'Escolha um utilizador na lista.' : 'Escolha um perfil na lista.'}</div>
+            <div class="acesso-vazio">${estadoAcessos.aba === 'usuarios' ? 'Escolha um colaborador na lista.' : 'Escolha um cargo na lista.'}</div>
         </div>`
     desenharListaAcessos()
     if (estadoAcessos.selecionado != null) desenharEditorAcessos()
@@ -186,7 +198,7 @@ function desenharListaAcessos() {
     const busca = normalizarAc(estadoAcessos.busca)
     if (estadoAcessos.aba === 'usuarios') {
         const lista = estadoAcessos.usuarios.filter(u => !busca || [u.nome, u.usuario, nomeFuncaoAc(u.funcao)].some(c => normalizarAc(c).includes(busca)))
-        alvo.innerHTML = lista.slice(0, 300).map(u => {
+        alvo.innerHTML = agruparPorNivelAc(lista.slice(0, 300), u => tipoCargoAc(u.funcao), u => {
             const ajustes = (u.adicionados?.length || 0) + (u.removidos?.length || 0)
             return `
             <button type="button" class="ac-item ${estadoAcessos.selecionado === u.id ? 'ativo' : ''} ${u.bloqueado ? 'ac-desligado' : ''}"
@@ -195,24 +207,24 @@ function desenharListaAcessos() {
                 <span class="ac-item-detalhe">
                     <span>${escAc(u.usuario)}</span>
                     <span class="ac-tag">${escAc(nomeFuncaoAc(u.funcao))}</span>
-                    ${ajustes ? `<span class="ac-tag ac-ajuste" title="Ajustes em relação ao perfil">${ajustes} ajuste${ajustes > 1 ? 's' : ''}</span>` : ''}
+                    ${ajustes ? `<span class="ac-tag ac-ajuste" title="Ajustes em relação ao cargo">${ajustes} ajuste${ajustes > 1 ? 's' : ''}</span>` : ''}
                     ${u.bloqueado ? '<span class="ac-tag ac-menos">bloqueado</span>' : ''}
                 </span>
             </button>`
-        }).join('') + (lista.length > 300 ? `<small class="ac-mais-itens">Mais ${lista.length - 300}: refine a pesquisa.</small>` : '')
+        }) + (lista.length > 300 ? `<small class="ac-mais-itens">Mais ${lista.length - 300}: refine a pesquisa.</small>` : '')
             || '<div class="acesso-vazio">Ninguém encontrado.</div>'
         return
     }
     const lista = estadoAcessos.perfis.filter(p => !busca || normalizarAc(nomeFuncaoAc(p.funcao)).includes(busca))
-    alvo.innerHTML = lista.map(p => `
+    alvo.innerHTML = agruparPorNivelAc(lista, p => p.tipo, p => `
         <button type="button" class="ac-item ${estadoAcessos.selecionado === p.funcao ? 'ativo' : ''}" data-funcao="${escAc(p.funcao)}"
             onclick="abrirPerfilAcessos(this.dataset.funcao)">
             <span class="ac-item-nome">${escAc(nomeFuncaoAc(p.funcao))}</span>
             <span class="ac-item-detalhe">
-                <span class="ac-tag">${p.usuarios} utilizador(es)</span>
+                <span class="ac-tag">${p.usuarios ? `${p.usuarios} colaborador(es)` : 'ninguém ainda'}</span>
                 <span class="ac-tag">${p.itens.length} tela(s)</span>
             </span>
-        </button>`).join('') || '<div class="acesso-vazio">Nenhum perfil.</div>'
+        </button>`) || '<div class="acesso-vazio">Nenhum cargo.</div>'
 }
 
 const itensDoPerfilAcessos = funcao => new Set(estadoAcessos.perfis.find(p => p.funcao === funcao)?.itens || [])
@@ -273,11 +285,11 @@ function resumoUsuarioAcessos() {
     const mais = [...estadoAcessos.marcados].filter(c => !base.has(c)).length
     const menos = [...base].filter(c => !estadoAcessos.marcados.has(c)).length
     return mais || menos
-        ? `Segue o perfil <b>${escAc(nomeFuncaoAc(u.funcao))}</b> com ajustes:
+        ? `Segue o cargo <b>${escAc(nomeFuncaoAc(u.funcao))}</b> com ajustes:
            ${mais ? `<span class="ac-tag ac-mais">+${mais} a mais</span>` : ''}
            ${menos ? `<span class="ac-tag ac-menos">−${menos} a menos</span>` : ''}
-           <button type="button" class="ac-link" onclick="voltarAoPerfilAcessos()">Voltar ao perfil</button>`
-        : `Igual ao perfil <b>${escAc(nomeFuncaoAc(u.funcao))}</b>, sem ajustes.`
+           <button type="button" class="ac-link" onclick="voltarAoPerfilAcessos()">Voltar ao cargo</button>`
+        : `Igual ao cargo <b>${escAc(nomeFuncaoAc(u.funcao))}</b>, sem ajustes.`
 }
 
 function desenharEditorAcessos() {
@@ -297,10 +309,10 @@ function desenharEditorAcessos() {
         const p = estadoAcessos.perfis.find(x => x.funcao === estadoAcessos.selecionado)
         cabecalho = `
             <div class="ac-editor-topo">
-                <div class="ac-editor-titulo">Perfil ${escAc(nomeFuncaoAc(p?.funcao))}</div>
+                <div class="ac-editor-titulo">${escAc(nomeFuncaoAc(p?.funcao))}</div>
                 <small>${p?.atualizado_por && p.atualizado_por !== 'padrão' ? `Alterado por ${escAc(p.atualizado_por)} em ${new Date(p.atualizado_em).toLocaleString('pt-PT')}` : 'Ainda com as marcações de origem (as do menu antigo).'}</small>
             </div>
-            <div class="ac-resumo">${p?.usuarios || 0} utilizador(es) com esta função recebem a mudança ao guardar.</div>`
+            <div class="ac-resumo">${p?.usuarios ? `${p.usuarios} colaborador(es) com este cargo recebem a mudança ao guardar.` : 'Ninguém ocupa este cargo ainda: quem o receber no Organizador Hierárquico fica com estas telas.'}</div>`
     }
     alvo.innerHTML = `
         ${cabecalho}
@@ -445,7 +457,7 @@ async function guardarEditorAcessos() {
             const funcao = estadoAcessos.selecionado
             await apiAcessos('perfil/salvar', { funcao, itens })
             const { perfis } = await apiAcessos('catalogo')
-            estadoAcessos.perfis = perfis.sort((a, b) => ordemAc(nomeFuncaoAc(a.funcao), nomeFuncaoAc(b.funcao)))
+            estadoAcessos.perfis = perfis.sort(ordemCargosAc)
             estadoAcessos.marcados = itensDoPerfilAcessos(funcao)
         }
         estadoAcessos.alterado = false
@@ -481,7 +493,7 @@ async function desenharHistoricoAcessos(corpo) {
             <div class="ac-historico">
                 ${historico.map(h => `
                     <div class="ac-hist-item">
-                        <div><b>${escAc(h.alvo_tipo === 'perfil' ? `Perfil ${nomeFuncaoAc(h.alvo)}` : h.alvo_nome || h.alvo)}</b>
+                        <div><b>${escAc(h.alvo_tipo === 'perfil' ? `Cargo ${nomeFuncaoAc(h.alvo)}` : h.alvo_nome || h.alvo)}</b>
                             <small>por ${escAc(h.por)} em ${new Date(h.em).toLocaleString('pt-PT')}</small></div>
                         <div class="ac-hist-dif">${diferenca(h.antes, h.depois)}</div>
                     </div>`).join('') || '<div class="acesso-vazio">Ainda não há mudanças registadas.</div>'}
