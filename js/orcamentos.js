@@ -1873,6 +1873,9 @@ function infoDocumentosOrcamento(orcamento) {
     const viva = lista.find(v => v.viva)
     const chip = (v, extra = '') => `<button type="button" class="versao-chip ${v.estado === 'enviada' ? 'versao-enviada' : 'versao-rascunho'} ${v.numero === ultima ? 'versao-ultima' : ''}"
         title="${escaparAtributo(rotuloVersao(v))}" onclick="orcamentoFinal('${id}', true, ${v.viva && v.estado !== 'enviada' ? 'null' : v.numero})">V${v.numero}${extra}</button>`
+    // Texto das opções do dropdown (sem "·", que nas listas do sistema parecia um carácter estranho).
+    const estadoVersaoTexto = v => v.numero === ultima ? `última enviada${v.enviada_em ? `, ${dataVersao(v.enviada_em)}` : ''}`
+        : v.estado === 'enviada' ? `enviada${v.enviada_em ? ` a ${dataVersao(v.enviada_em)}` : ''}` : v.viva ? 'em edição' : 'rascunho'
     const etiqueta = v => v.numero === ultima ? ' · última enviada' : v.estado !== 'enviada' ? (v.viva ? ' · em edição' : ' · rascunho') : ''
     const aceite = lista.find(v => v.numero === Number(orcamento?.versao_aceite))
     const recusa = jsonOrcamento(recusaBruta)
@@ -1880,8 +1883,8 @@ function infoDocumentosOrcamento(orcamento) {
     const abrirVersao = v => v.viva && v.estado !== 'enviada' ? 'null' : v.numero
     const seletor = `<select class="versoes-select" aria-label="Versões do orçamento"
             onchange="if (this.value) { orcamentoFinal('${id}', true, this.value === 'viva' ? null : Number(this.value)); this.value = '' }">
-            <option value="">${lista.length} versã${lista.length > 1 ? 'ões' : 'o'} · V${viva.numero}${etiqueta(viva)}</option>
-            ${lista.map(v => `<option value="${abrirVersao(v) === 'null' ? 'viva' : v.numero}">${escaparAtributo(`V${v.numero}${etiqueta(v)}`)}${v.estado === 'enviada' && v.enviada_em ? ` (${dataVersao(v.enviada_em)})` : ''}</option>`).join('')}
+            <option value="">${lista.length} ${lista.length > 1 ? 'versões' : 'versão'} — V${viva.numero} (${estadoVersaoTexto(viva)})</option>
+            ${lista.map(v => `<option value="${abrirVersao(v) === 'null' ? 'viva' : v.numero}">V${v.numero} (${estadoVersaoTexto(v)})</option>`).join('')}
         </select>`
     const enviada = lista.find(v => v.numero === ultima)
     return {
