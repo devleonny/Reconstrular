@@ -245,6 +245,14 @@ select.orcamento-status:disabled { opacity: .8; cursor: not-allowed; }
     padding: 0.5rem;
 }
 
+.orcamento_enviado {
+    display: inline-block;
+    border-radius: 3px;
+    border: solid 1px #1f6fb2;
+    background-color: #4a9be09a;
+    padding: 0.5rem;
+}
+
 .orcamento_aceite {
     display: inline-block;
     border-radius: 3px;
@@ -386,3 +394,19 @@ button.versao-fixar.versao-nova:hover:not(:disabled) { background: #e7edf2; }
 .versao-tag-novo, .versao-tag-removido { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
 .versao-tag-novo { background: #e6cf5c; color: #4a3d00; }
 .versao-tag-removido { background: #d92d20; color: #fff; }
+
+/* Revisão 06/12/2026: versões num dropdown, envio por e-mail e alterações no modelo externo (ecrã e PDF). */
+.versoes-select { display: block; width: 100%; max-width: 240px; margin: 0 auto 6px; padding: 5px 8px; border: 1px solid #c9d3da; border-radius: 6px; background: #fff; color: #33434e; font-size: 12px; }
+.versao-fixar.versao-email { border: 1px solid #1f6fb2; background: #fff; color: #1f6fb2; }
+button.versao-fixar.versao-email:hover:not(:disabled) { background: #e3eefa; }
+.orcamento-alteracoes-opcao { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12px; cursor: pointer; }
+.orcamento-alteracoes-opcao + button, .orcamento-versao-barra > span + button { margin-left: auto; }
+.orcamento-alteracoes-opcao + button { margin-left: 0; }
+.orcamento-alteracoes-legenda { margin: 8px 0; color: #4d5963; font-size: 12px; line-height: 2; }
+.orcamento-alteracoes-legenda span { margin-left: 6px; padding: 2px 8px; border-radius: 4px; }
+.tabela-orcamento-2 tr.versao-item-novo td { background: #fff4bf; }
+.tabela-orcamento-2 tr.versao-item-removido td { background: #fdecec; color: #b42318; text-decoration: line-through; text-decoration-color: #d92d20; text-decoration-thickness: 1px; }
+.orcamento-documento.sem-alteracoes tr.versao-item-removido,
+.orcamento-documento.sem-alteracoes .orcamento-alteracoes-legenda { display: none; }
+.orcamento-documento.sem-alteracoes tr.versao-item-novo td { background: inherit; }
+@media print { .tabela-orcamento-2 tr td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

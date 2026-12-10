@@ -1644,7 +1644,8 @@ function cabecalhoPdf({ titulo, linhas = [], extra = '' }) {
         </div>`
 }
 
-async function pdf({ id, html = null, estilos = [], nome = 'documento' }) {
+// devolver: em vez de descarregar, devolve o PDF como File (ex.: anexo do e-mail do orçamento).
+async function pdf({ id, html = null, estilos = [], nome = 'documento', devolver = false }) {
 
     try {
         overlayAguarde()
@@ -1688,13 +1689,19 @@ async function pdf({ id, html = null, estilos = [], nome = 'documento' }) {
         if (!response.ok) {
             let msg = 'Falha ao descarregar PDF'
             const text = await response.text()
-            const j = JSON.parse(text)
+            let j = null
+            try { j = JSON.parse(text) } catch { }
             msg = j?.mensagem || j?.error || text || msg
 
             popup({ mensagem: msg })
+            return null
         }
 
         const blob = await response.blob()
+        if (devolver) {
+            removerOverlay()
+            return new File([blob], `${nome}.pdf`, { type: 'application/pdf' })
+        }
         const url = URL.createObjectURL(blob)
 
         const a = document.createElement('a')

@@ -8,6 +8,7 @@ const dt = data => {
 
 const tiposDocs = [
     'em_analise',
+    'orcamento_enviado',
     'orcamento_aceite',
     'orcamento_adjudicado',
     'orcamento_recusado'
@@ -16,6 +17,8 @@ const tiposDocs = [
 const statusOrcamento = {
     '': '',
     'Em Análise': 'em_analise',
+    // Automático (revisão 06/12/2026): ao marcar uma versão como enviada; volta a Em Análise ao criar uma versão nova.
+    'Orçamento Enviado': 'orcamento_enviado',
     'Orçamento Aceite': 'orcamento_aceite',
     'Orçamento Adjudicado': 'orcamento_adjudicado',
     'Orçamento Recusado': 'orcamento_recusado'
@@ -143,6 +146,7 @@ async function criarLinhaOrcamento(orcamento) {
             <div class="orcamento-documentos-recorte"><table class="tabela">
                 <thead><tr>
                     <th><span class="em_analise">Em Análise</span></th>
+                    <th><span class="orcamento_enviado">Orçamento Enviado</span></th>
                     <th><span class="orcamento_aceite">Orçamento Aceite</span></th>
                     <th><span class="orcamento_adjudicado">Orçamento Adjudicado</span></th>
                     <th><span class="orcamento_recusado">Orçamento Recusado</span></th>
@@ -214,6 +218,8 @@ async function alterarStatusOrcamento(idOrcamento, status, statusAtualFinalizado
     }
     if (['Orçamento Aceite', 'Orçamento Adjudicado', 'Orçamento Recusado'].includes(status))
         return popupStatusOrcamento(idOrcamento, status)
+    // Enviado escolhido à mão: se a versão em edição ainda é rascunho, pede para a marcar como enviada.
+    if (status === 'Orçamento Enviado') return fixarVersaoOrcamento(idOrcamento, true)
     return guardarStatusOrcamento(idOrcamento, { status })
 }
 async function formularioOrcamento(idOrcamento) {
@@ -1307,179 +1313,152 @@ async function removerLinhaZona(idItem) {
     }
 }
 
+// Versão anterior para comparar no modelo externo (revisão 06/12/2026): a de origem (base) ou, sem ela, a mais
+// recente com número menor. Devolve os itens dela por id.
+function versaoAnteriorOrcamento(registro, numero) {
+    const versoes = jsonOrcamento(registro?.versoes) || {}
+    const base = Number(versoes[numero]?.base)
+    const anterior = base && base !== numero && versoes[base]?.itens ? base
+        : Object.keys(versoes).map(Number).filter(n => n < numero && versoes[n]?.itens).sort((a, b) => b - a)[0]
+    if (!anterior) return null
+    const itens = jsonOrcamento(versoes[anterior].itens)
+    if (!itens || typeof itens !== 'object') return null
+    return { numero: anterior, itens: Object.fromEntries(Object.entries(itens).map(([id, item]) => [String(item?.id || id), item])) }
+}
+
+// Documento do orçamento (o "modelo externo": ecrã, PDF e anexo do e-mail) de uma versão, com as alterações
+// face à versão anterior: linha anterior riscada a vermelho e a nova a amarelo; removidas riscadas no fim.
+async function montarDocumentoOrcamento(idOrcamento, versao = null) {
+    const [vista, registro] = await Promise.all([
+        recuperarDado('vw_dados_orcamentos', idOrcamento),
+        recuperarDado('dados_orcamentos', idOrcamento).catch(() => null)
+    ])
+    const { contrato, data_contato, data_visita, cliente } = vista || {}
+    // Versão guardada (enviada ou rascunho antigo): mostra a cópia, nunca os serviços atuais.
+    const listaVersoes = listaVersoesOrcamento(registro || vista)
+    const viva = listaVersoes.find(v => v.viva)
+    const guardada = versao != null ? (jsonOrcamento(registro?.versoes) || {})[versao] : null
+    if (versao != null && !guardada?.itens) throw new Error(`A versão V${versao} não foi encontrada.`)
+    const campos = guardada ? guardada.itens : vista?.campos
+    const versaoMostrada = guardada ? { ...guardada, numero: Number(versao) } : viva
+    const anterior = versaoAnteriorOrcamento(registro, versaoMostrada.numero)
+
+    const dadosCliente = await recuperarDado('dados_clientes', cliente) || {}
+    const { nome, numero_contribuinte, email, telefone, morada_fiscal, morada_execucao } = dadosCliente
+
+    let totalGeral = 0
+    const atuais = Object.entries(campos || {}).map(([id, item]) => ({ ...item, id: String(item?.id || id) }))
+    for (const campo of atuais) totalGeral += Number(campo.unitario || 0) * Number(campo.quantidade || 0)
+
+    const dados = {
+        'Orçamento': 'TOTAL (s/iva)',
+        'Nome': nome || '',
+        'Morada Fiscal': morada_fiscal || '',
+        'Morada de Execução': morada_execucao || '',
+        'Nif': numero_contribuinte || '',
+        'E-mail': email || '',
+        'Contacto': telefone || '',
+        'Data contacto': dt(data_contato),
+        'Data de visita': dt(data_visita),
+        'Dias Úteis Estimados': ''
+    }
+
+    const linhas = Object.entries(dados).map(([titulo, dado], indice) => indice === 0 ? `
+        <tr>
+            <td colspan="2" style="background-color: #5b707f;">
+                <div style="${horizontal}; gap: 1rem;">
+                    <span class="tag-orcamento">${contrato}</span>
+                    <span class="tag-orcamento tag-versao ${versaoMostrada.estado === 'enviada' ? 'tag-versao-enviada' : 'tag-versao-rascunho'}"
+                        title="${versaoMostrada.estado === 'enviada' ? 'Versão enviada ao cliente' : 'Rascunho (ainda não enviado)'}">V${versaoMostrada.numero}</span>
+                    <div class="titulo-orcamento"><span>${titulo}</span></div>
+                </div>
+            </td>
+            <td class="total-orcamento">${dado}</td>
+        </tr>` : `
+        <tr>
+            <td style="background-color: #5b707f; color: white;">${titulo}</td>
+            <td style="background-color: #DCE6F5;">${dado}</td>
+            ${indice === 1 ? `<td rowspan="9" style="background-color: white;"><div class="total-valor">${dinheiro(totalGeral)}</div></td>` : ''}
+        </tr>`).join('')
+
+    const colunas = ['Zona', 'Ambiente', 'Especialidade', 'Descrição do Serviço', 'Descrição Extra <br>(facultativo)', 'Unidade de Medida', 'Qtd', 'Preço Final']
+        .map(coluna => `<th>${coluna}</th>`).join('')
+
+    const linhaItem = (campo, classe = '') => {
+        const { nome_zona, nome_ambiente, especialidade, descricao, descricaoExtra, medida, quantidade } = campo || {}
+        const totalLinha = Number(campo?.unitario || 0) * Number(campo?.quantidade || 0)
+        return `<tr${classe ? ` class="${classe}"` : ''}>
+            <td>${nome_zona || ''}</td>
+            <td>${nome_ambiente || ''}</td>
+            <td>${especialidade || ''}</td>
+            <td>${descricao || ''}</td>
+            <td>${descricaoExtra || ''}</td>
+            <td>${medida || ''}</td>
+            <td>${quantidade || ''}</td>
+            <td>${dinheiro(totalLinha)}</td>
+        </tr>`
+    }
+    const mudouTexto = (a, b) => String(a ?? '').trim() !== String(b ?? '').trim()
+    const mudouNumero = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) > 1e-9
+    const mudou = (antes, agora) => ['nome_zona', 'nome_ambiente', 'especialidade', 'descricao', 'descricaoExtra', 'medida'].some(c => mudouTexto(antes?.[c], agora?.[c]))
+        || ['quantidade', 'unitario'].some(c => mudouNumero(antes?.[c], agora?.[c]))
+    let alteracoes = 0
+    const itens = atuais.map(campo => {
+        if (!anterior) return linhaItem(campo)
+        const antes = anterior.itens[campo.id]
+        if (!antes) { alteracoes++; return linhaItem(campo, 'versao-item-novo') }
+        if (!mudou(antes, campo)) return linhaItem(campo)
+        alteracoes++
+        return linhaItem(antes, 'versao-item-removido') + linhaItem(campo, 'versao-item-novo')
+    })
+    const idsAtuais = new Set(atuais.map(c => c.id))
+    const removidos = anterior ? Object.entries(anterior.itens).filter(([id]) => !idsAtuais.has(id)).map(([, item]) => linhaItem(item, 'versao-item-removido')) : []
+    alteracoes += removidos.length
+    const totalAnterior = anterior ? Object.values(anterior.itens).reduce((t, i) => t + Number(i?.unitario || 0) * Number(i?.quantidade || 0), 0) : 0
+    const legenda = anterior ? `<div class="orcamento-alteracoes-legenda">
+        ${alteracoes ? `Alterações face à <b>V${anterior.numero}</b> (${dinheiro(totalAnterior)} → ${dinheiro(totalGeral)}):
+            <span class="versao-legenda-removido">como estava / removido</span>
+            <span class="versao-legenda-novo">novo / alterado</span>` : `Sem alterações nos serviços face à <b>V${anterior.numero}</b>.`}
+    </div>` : ''
+
+    const documento = `<div class="orcamento-documento">
+        <table class="tabela-orcamento"><tbody>${linhas}</tbody></table>
+        ${legenda}
+        <table class="tabela-orcamento-2">
+            <thead>${colunas}</thead>
+            <tbody>${itens.join('')}${removidos.join('')}</tbody>
+        </table>
+    </div>`
+
+    return { documento, contrato, versaoMostrada, viva, guardada, anterior, alteracoes, fixo: orcamentoFixo(registro), cliente: dadosCliente, registro }
+}
+
 async function orcamentoFinal(idOrcamento, emJanela, versao = null) {
     overlayAguarde()
-
     try {
-
-        const [vista, registro] = await Promise.all([
-            recuperarDado('vw_dados_orcamentos', idOrcamento),
-            recuperarDado('dados_orcamentos', idOrcamento).catch(() => null)
-        ])
-        const {
-            contrato,
-            data_contato,
-            data_visita,
-            cliente
-        } = vista || {}
-        // Versão guardada (enviada ou rascunho antigo): mostra a cópia, nunca os serviços atuais.
-        const listaVersoes = listaVersoesOrcamento(registro || vista)
-        const viva = listaVersoes.find(v => v.viva)
-        const guardada = versao != null ? (jsonOrcamento(registro?.versoes) || {})[versao] : null
-        if (versao != null && !guardada?.itens) throw new Error(`A versão V${versao} não foi encontrada.`)
-        const campos = guardada ? guardada.itens : vista?.campos
-        const versaoMostrada = guardada ? { ...guardada, numero: Number(versao) } : viva
-        const fixo = orcamentoFixo(registro)
+        const { documento, versaoMostrada, viva, guardada, anterior, alteracoes, fixo } = await montarDocumentoOrcamento(idOrcamento, versao)
+        const enviar = versaoMostrada.estado === 'enviada'
+            ? `<button type="button" onclick="enviarVersaoPorEmail('${idOrcamento}', ${versaoMostrada.numero})">Enviar por e-mail</button>` : ''
         const barraVersao = `<div class="orcamento-versao-barra">
             <span>Versão <b>V${versaoMostrada.numero}</b> · ${escaparAtributo(rotuloVersao({ ...versaoMostrada, total: null }).split(' — ')[1] || '')}</span>
-            ${!guardada && viva.estado !== 'enviada' && !fixo ? `<button type="button" onclick="fixarVersaoOrcamento('${idOrcamento}')">Marcar como enviada ao cliente</button>` : ''}
+            ${anterior && alteracoes ? `<label class="orcamento-alteracoes-opcao"><input type="checkbox" checked
+                onchange="this.closest('.tela-orcamento').querySelector('.orcamento-documento').classList.toggle('sem-alteracoes', !this.checked)">
+                Mostrar alterações face à V${anterior.numero}</label>` : ''}
+            ${!guardada && viva.estado !== 'enviada' && !fixo ? `<button type="button" onclick="fixarVersaoOrcamento('${idOrcamento}')">Marcar como enviada ao cliente</button>` : enviar}
         </div>`
-
-        const {
-            nome,
-            numero_contribuinte,
-            email,
-            telefone,
-            morada_fiscal,
-            morada_execucao
-        } = await recuperarDado('dados_clientes', cliente) || {}
-
-        let totalGeral = 0
-
-        const dados = {
-            'Orçamento': 'TOTAL (s/iva)',
-            'Nome': nome || '',
-            'Morada Fiscal': morada_fiscal || '',
-            'Morada de Execução': morada_execucao || '',
-            'Nif': numero_contribuinte || '',
-            'E-mail': email || '',
-            'Contacto': telefone || '',
-            'Data contacto': dt(data_contato),
-            'Data de visita': dt(data_visita),
-            'Dias Úteis Estimados': ''
-        }
-
-        let linhas = ''
-        let indice = 0
-
-        for (const [titulo, dado] of Object.entries(dados)) {
-            if (indice == 0) {
-                linhas += `
-                    <tr>
-                        <td colspan="2" style="background-color: #5b707f;">
-                            <div style="${horizontal}; gap: 1rem;">
-                                <span class="tag-orcamento">${contrato}</span>
-                                <span class="tag-orcamento tag-versao ${versaoMostrada.estado === 'enviada' ? 'tag-versao-enviada' : 'tag-versao-rascunho'}"
-                                    title="${versaoMostrada.estado === 'enviada' ? 'Versão enviada ao cliente' : 'Rascunho (ainda não enviado)'}">V${versaoMostrada.numero}</span>
-
-                                <div class="titulo-orcamento">
-                                    <span>${titulo}</span>
-                                </div>
-                            </div>
-                        </td>
-
-                        <td class="total-orcamento">${dado}</td>
-                    </tr>
-                `
-            } else {
-                linhas += `
-                    <tr>
-                        <td style="background-color: #5b707f; color: white;">
-                            ${titulo}
-                        </td>
-
-                        <td style="background-color: #DCE6F5;">
-                            ${dado}
-                        </td>
-
-                        ${indice == 1
-                        ? `
-                                <td rowspan="9" style="background-color: white;">
-                                    <div class="total-valor"></div>
-                                </td>
-                            `
-                        : ''}
-                    </tr>
-                `
-            }
-
-            indice++
-        }
-
-        const colunas = [
-            'Zona',
-            'Ambiente',
-            'Especialidade',
-            'Descrição do Serviço',
-            'Descrição Extra <br>(facultativo)',
-            'Unidade de Medida',
-            'Qtd',
-            'Preço Final'
-        ]
-            .map(coluna => `<th>${coluna}</th>`)
-            .join('')
-
-
-        const itens = Object.values(campos || {}).map(campo => {
-            const totalLinha =
-                Number(campo.unitario || 0) * Number(campo.quantidade || 0)
-
-            totalGeral += totalLinha
-            const {
-                nome_zona,
-                nome_ambiente,
-                especialidade,
-                descricao,
-                descricaoExtra,
-                medida,
-                quantidade
-            } = campo || {}
-
-            return `
-                <tr>
-                    <td>${nome_zona || ''}
-                    <td>${nome_ambiente || ''}</td>
-                    <td>${especialidade || ''}</td>
-                    <td>${descricao || ''}</td>
-                    <td>${descricaoExtra || ''}</td>
-                    <td>${medida || ''}</td>
-                    <td>${quantidade || ''}</td>
-                    <td>${dinheiro(totalLinha)}</td>
-                </tr>
-            `
-        })
 
         const elemento = `
             <div class="tela-orcamento">
                 <div class="botao-flutuante">
-                    <img
-                        src="imagens/pdf2.png"
-                        onclick="pdfOrcamento('${idOrcamento}', ${versaoMostrada.numero})">
+                    <img src="imagens/pdf2.png" onclick="pdfOrcamento('${idOrcamento}', ${versaoMostrada.numero}, this)">
                 </div>
                 ${barraVersao}
-
-                <div class="orcamento-documento">
-                    <table class="tabela-orcamento">
-                        <tbody>${linhas}</tbody>
-                    </table>
-
-                    <table class="tabela-orcamento-2">
-                        <thead>${colunas}</thead>
-                        <tbody>${itens.join('')}</tbody>
-                    </table>
-                </div>
-
+                ${documento}
                 <span class="id-orcamento">${idOrcamento}</span>
-            </div>
-        `
+            </div>`
 
-        if (emJanela)
-            popup({ elemento, titulo: 'Orçamento' })
-        else
-            tela.innerHTML = elemento
-
-        document.querySelector('.total-valor').textContent =
-            dinheiro(totalGeral)
+        if (emJanela) popup({ elemento, titulo: 'Orçamento' })
+        else tela.innerHTML = elemento
     } catch (err) {
         console.error(err)
         popup({
@@ -1504,7 +1483,7 @@ function copiarEstilos(origem, destino) {
     })
 }
 
-async function pdfOrcamento(idOrcamento, versao = null) {
+async function pdfOrcamento(idOrcamento, versao = null, botao = null) {
     try {
         overlayAguarde()
 
@@ -1519,7 +1498,7 @@ async function pdfOrcamento(idOrcamento, versao = null) {
             .filter(Boolean)
             .join('-')
 
-        const html = document.querySelector('.orcamento-documento').outerHTML
+        const html = (botao?.closest('.tela-orcamento') || document).querySelector('.orcamento-documento').outerHTML
 
         await pdf({
             html,
@@ -1680,33 +1659,78 @@ async function confirmarVersaoEdicao(botao) {
     } finally { removerOverlay() }
 }
 
-async function fixarVersaoOrcamento(idOrcamento) {
+async function fixarVersaoOrcamento(idOrcamento, pelaLista = false) {
     overlayAguarde()
     try {
         const orcamento = await recuperarDado('dados_orcamentos', idOrcamento)
         const viva = listaVersoesOrcamento(orcamento).find(v => v.viva)
+        // Pela lista (status Enviado) com a versão já enviada: só muda o status.
+        if (viva.estado === 'enviada' && pelaLista) return guardarStatusOrcamento(idOrcamento, { status: 'Orçamento Enviado' })
         if (viva.estado === 'enviada') return popup({ mensagem: `A versão V${viva.numero} já foi marcada como enviada ao cliente.` })
         popup({
             titulo: 'Enviar ao cliente',
             mensagem: `Marcar a versão <b>V${viva.numero}</b> como enviada ao cliente?<br><br>Depois de enviada, fica guardada e não pode ser alterada. Para mudanças, será criada uma nova versão a partir dela.`,
-            botoes: [{ texto: 'Marcar como enviada', img: 'concluido', funcao: `confirmarFixarVersaoOrcamento('${idOrcamento}', this)` }]
+            botoes: [{ texto: 'Marcar como enviada', img: 'concluido', funcao: `confirmarFixarVersaoOrcamento('${idOrcamento}', this, ${pelaLista})` }]
         })
     } catch (erro) {
         popup({ mensagem: escaparAtributo(erro.message || 'Não foi possível consultar o orçamento.') })
     } finally { removerOverlay() }
 }
 
-async function confirmarFixarVersaoOrcamento(idOrcamento, botao) {
+async function confirmarFixarVersaoOrcamento(idOrcamento, botao, pelaLista = false) {
     overlayAguarde()
     try {
-        const { versao_atual } = await versoesOrcamentoApi('fixar', { id: idOrcamento })
+        // Pela lista: o status passa a Enviado mesmo vindo de outro (ex.: Recusado); senão, o servidor só o muda a partir de Em Análise.
+        const { versao_atual, status } = pelaLista
+            ? await versoesOrcamentoApi('status', { id: idOrcamento, status: 'Orçamento Enviado' })
+            : await versoesOrcamentoApi('fixar', { id: idOrcamento })
         const janela = botao?.closest('.popup')
         if (janela) removerPopup(janela.id)
-        popup({ imagem: 'imagens/concluido.png', mensagem: `Versão V${versao_atual} marcada como enviada ao cliente.` })
+        if (status) atualizarSelectStatusOrcamento(idOrcamento, status)
         if (document.querySelector('.execucoes')) await execucoes(idOrcamento)
-        else if (document.querySelector('.tela-orcamento')) await orcamentoFinal(idOrcamento)
+        else if (document.querySelector('.tela-orcamento') && !document.querySelector('.popup .tela-orcamento')) await orcamentoFinal(idOrcamento)
+        else if (document.getElementById('bodyOrcamentos')) await paginacao()
+        sugerirEmailVersaoOrcamento(idOrcamento, versao_atual)
     } catch (erro) {
         popup({ mensagem: escaparAtributo(erro.message) })
+    } finally { removerOverlay() }
+}
+
+// Depois de marcar como enviada (revisão 06/12/2026): propõe enviar logo essa versão ao cliente pela Central de E-mails.
+function sugerirEmailVersaoOrcamento(idOrcamento, versao) {
+    popup({
+        titulo: 'Versão enviada',
+        imagem: 'imagens/concluido.png',
+        mensagem: `A versão <b>V${versao}</b> ficou marcada como enviada ao cliente.<br><br>Quer enviá-la agora por e-mail? O PDF desta versão vai em anexo e pode rever a mensagem antes de enviar.`,
+        botoes: [{ texto: 'Escrever e-mail', img: 'concluido', fechar: true, funcao: `enviarVersaoPorEmail('${idOrcamento}', ${versao})` }]
+    })
+}
+
+// Abre a Central de E-mails com o e-mail do cliente, o assunto e o PDF da versão (com as alterações face à anterior).
+async function enviarVersaoPorEmail(idOrcamento, versao) {
+    if (typeof window.escreverEmail !== 'function') return popup({ mensagem: 'A Central de E-mails não está disponível.' })
+    if (typeof centralAcessosAtiva === 'function' && centralAcessosAtiva() && !pode('emails.ver'))
+        return popup({ mensagem: 'Não tem acesso à Central de E-mails. Peça à administração na Central de Acessos.' })
+    overlayAguarde()
+    try {
+        const { documento, contrato, cliente, versaoMostrada } = await montarDocumentoOrcamento(idOrcamento, versao)
+        const ficheiro = await pdf({ html: documento, estilos: ['orcamentos'], nome: [contrato, `V${versaoMostrada.numero}`, cliente.nome].filter(Boolean).join('-'), devolver: true })
+        if (!ficheiro) return
+        removerTodosPopups()
+        const esc = v => escaparAtributo(v ?? '')
+        await window.escreverEmail({
+            to: cliente.email ? [cliente.email] : [],
+            subject: `Orçamento ${contrato} · versão V${versaoMostrada.numero}`,
+            html: `<p>Olá${cliente.nome ? ` ${esc(cliente.nome)}` : ''},</p>
+                <p>Segue em anexo o orçamento <b>${esc(contrato)}</b>, versão <b>V${versaoMostrada.numero}</b>${versaoMostrada.numero > 1 ? ', com as alterações face à versão anterior assinaladas' : ''}.</p>
+                <p>Ficamos ao dispor para qualquer esclarecimento.</p>
+                <p>Com os melhores cumprimentos,<br>${esc(acesso?.nome_completo || acesso?.nome || '')}<br>Reconstrular</p>`,
+            files: [ficheiro]
+        })
+        if (!cliente.email) popup({ mensagem: 'O cliente não tem e-mail no cadastro: indique o destinatário em <b>Para</b>.' })
+    } catch (erro) {
+        console.error(erro)
+        popup({ mensagem: escaparAtributo(erro.message || 'Não foi possível preparar o e-mail.') })
     } finally { removerOverlay() }
 }
 
@@ -1741,7 +1765,7 @@ async function guardarStatusOrcamento(idOrcamento, dados, botao = null) {
         const resultado = await versoesOrcamentoApi('status', { id: idOrcamento, ...dados })
         const janela = botao?.closest('.popup')
         if (janela) removerPopup(janela.id)
-        atualizarSelectStatusOrcamento(idOrcamento, dados.status)
+        atualizarSelectStatusOrcamento(idOrcamento, resultado?.status ?? dados.status)
         await paginacao()
         // Voltar a Em Análise com a versão fixa cria a seguinte no servidor: avisa qual ficou em edição.
         if (antes && resultado?.versao_atual > (Number(antes.versao_atual) || 1))
@@ -1852,8 +1876,18 @@ function infoDocumentosOrcamento(orcamento) {
     const etiqueta = v => v.numero === ultima ? ' · última enviada' : v.estado !== 'enviada' ? (v.viva ? ' · em edição' : ' · rascunho') : ''
     const aceite = lista.find(v => v.numero === Number(orcamento?.versao_aceite))
     const recusa = jsonOrcamento(recusaBruta)
+    // Versões num dropdown (revisão 06/12/2026): escolher abre essa versão; a lista volta ao resumo.
+    const abrirVersao = v => v.viva && v.estado !== 'enviada' ? 'null' : v.numero
+    const seletor = `<select class="versoes-select" aria-label="Versões do orçamento"
+            onchange="if (this.value) { orcamentoFinal('${id}', true, this.value === 'viva' ? null : Number(this.value)); this.value = '' }">
+            <option value="">${lista.length} versã${lista.length > 1 ? 'ões' : 'o'} · V${viva.numero}${etiqueta(viva)}</option>
+            ${lista.map(v => `<option value="${abrirVersao(v) === 'null' ? 'viva' : v.numero}">${escaparAtributo(`V${v.numero}${etiqueta(v)}`)}${v.estado === 'enviada' && v.enviada_em ? ` (${dataVersao(v.enviada_em)})` : ''}</option>`).join('')}
+        </select>`
+    const enviada = lista.find(v => v.numero === ultima)
     return {
-        em_analise: `<div class="versoes-lista">${lista.map(v => chip(v, etiqueta(v))).join('')}</div>
+        orcamento_enviado: enviada ? `<div class="versoes-lista">${chip(enviada, ' · última enviada')}</div>
+            <button type="button" class="versao-fixar versao-email" onclick="enviarVersaoPorEmail('${id}', ${enviada.numero})">Enviar V${enviada.numero} por e-mail</button>` : '',
+        em_analise: `${seletor}
             ${viva.estado !== 'enviada' && !orcamentoFixo(orcamento) ? `<button type="button" class="versao-fixar" onclick="fixarVersaoOrcamento('${id}')">Marcar V${viva.numero} como enviada</button>` : ''}
             ${!orcamentoFixo(orcamento) ? `<button type="button" class="versao-fixar versao-nova" onclick="abrirEdicaoOrcamento('${id}', 'execucoes', true)">Editar nova versão</button>` : ''}`,
         orcamento_aceite: ['Orçamento Aceite', 'Orçamento Adjudicado'].includes(status) && aceite ? `<div class="versoes-lista">${chip(aceite, ' · aceite')}</div>` : '',

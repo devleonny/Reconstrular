@@ -143,7 +143,8 @@
         }
         return response.status === 204 ? null : response.json();
     }
-    window.telaEmails = async function () {
+    // novo: mensagem a abrir já preenchida (to, subject, html, files), usada por window.escreverEmail.
+    window.telaEmails = async function (novo = null) {
         titulo.textContent = 'E-mails';
         tela.innerHTML = `<section class="emails" aria-label="E-mails"><div class="em-shell">
             <div class="em-top"><div class="em-caixas"><button type="button" class="em-account" data-caixas aria-haspopup="menu" aria-expanded="false" disabled>${iconeMenu('carta')}<span class="em-identity">A carregar sua conta…</span><svg class="em-caixas-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m6 9 6 6 6-6"/></svg></button><div class="em-caixas-menu" role="menu" hidden></div></div><div class="em-notice" role="status" aria-live="polite"></div></div>
@@ -265,7 +266,8 @@
         }
         function edit(draft = {}) {
             ++detailSerial;
-            compose = {...draft, attachments:[...(draft.attachments || [])], files:[], dirty:false, key:crypto.randomUUID()};
+            // draft.files: ficheiros já escolhidos por outro ecrã (ex.: PDF do orçamento em escreverEmail).
+            compose = {...draft, attachments:[...(draft.attachments || [])], files:[...(draft.files || [])], dirty:!!draft.files?.length, key:crypto.randomUUID()};
             reader.innerHTML = `<form class="em-compose"><h3>${draft.id ? 'Editar rascunho' : 'Nova mensagem'}</h3><div class="em-meta">De: ${escape(account.senderEmail)}</div>${[['to','Para'],['cc','Cc'],['bcc','Cco']].map(([name,label]) => `<div class="em-dest" data-dest="${name}"><span class="em-dest-rotulo">${label}</span><div class="em-chips"><input class="em-chip-input" aria-label="${label}" placeholder="Escreva um e-mail e tecle Enter ou vírgula" autocomplete="off"></div><input type="hidden" name="${name}"><span class="opcoes em-dest-contato" name="contato_${name}" onclick="cxOpcoes('contato_${name}')" title="Escolher cliente, fornecedor ou colaborador">Contactos</span></div>`).join('')}<label>Assunto<input name="subject" value="${escape(draft.subject || '')}" maxlength="998"></label>${editorHtml()}<label>Anexos (até 15 MB no total)<input type="file" multiple name="files"></label><div class="em-attachments"></div><div class="em-actions"><button type="submit" class="em-primary">Enviar</button><button type="button" data-save>Guardar rascunho</button><button type="button" data-cancel>Fechar</button></div></form>`;
             const form = reader.querySelector('form');
             form.querySelector('[type=submit]').disabled = !account.canSend;
@@ -563,8 +565,11 @@
             root.querySelector('[data-new]').disabled = !account.canSend;
             await load();
             if (!account.canSend) notice('Envio ainda não habilitado para sua conta.');
+            else if (novo && root.isConnected) edit(novo);
         } catch (error) { root.querySelector('.em-identity').textContent = 'Conta de e-mail indisponível'; notice(error.message, true); }
     };
+    // Abre a Central de E-mails com uma mensagem nova preenchida (para, assunto, texto e anexos), para rever e enviar.
+    window.escreverEmail = ({ to = [], subject = '', html = '', files = [] } = {}) => window.telaEmails({ to, subject, html, files });
 
     // Ícone do topo: não lidos da caixa de entrada pessoal somados aos das caixas partilhadas a que a pessoa tem acesso.
     // Sem nenhuma caixa, o ícone some.
