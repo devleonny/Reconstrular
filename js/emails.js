@@ -271,7 +271,9 @@
             reader.innerHTML = `<form class="em-compose"><h3>${draft.id ? 'Editar rascunho' : 'Nova mensagem'}</h3><div class="em-meta">De: ${escape(account.senderEmail)}</div>${[['to','Para'],['cc','Cc'],['bcc','Cco']].map(([name,label]) => `<div class="em-dest" data-dest="${name}"><span class="em-dest-rotulo">${label}</span><div class="em-chips"><input class="em-chip-input" aria-label="${label}" placeholder="Escreva um e-mail e tecle Enter ou vírgula" autocomplete="off"></div><input type="hidden" name="${name}"><span class="opcoes em-dest-contato" name="contato_${name}" onclick="cxOpcoes('contato_${name}')" title="Escolher cliente, fornecedor ou colaborador">Contactos</span></div>`).join('')}<label>Assunto<input name="subject" value="${escape(draft.subject || '')}" maxlength="998"></label>${editorHtml()}<label>Anexos (até 15 MB no total)<input type="file" multiple name="files"></label><div class="em-attachments"></div><div class="em-actions"><button type="submit" class="em-primary">Enviar</button><button type="button" data-save>Guardar rascunho</button><button type="button" data-cancel>Fechar</button></div></form>`;
             const form = reader.querySelector('form');
             form.querySelector('[type=submit]').disabled = !account.canSend;
-            const showFiles = () => { form.querySelector('.em-attachments').innerHTML = [...compose.attachments, ...compose.files].map((f,i) => `<button type="button" data-remove-file="${i}" aria-label="Remover ${escape(f.name)}">${escape(f.name)} ×</button>`).join(''); };
+            // Cada anexo: o nome abre-o para ver antes de enviar; o × remove-o.
+            const tamanho = b => !b ? '' : b < 1024 * 1024 ? ` · ${Math.max(1, Math.round(b / 1024))} KB` : ` · ${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+            const showFiles = () => { form.querySelector('.em-attachments').innerHTML = [...compose.attachments, ...compose.files].map((f,i) => `<span class="em-anexo"><button type="button" class="em-anexo-ver" data-ver-file="${i}" title="Abrir para ver">📎 ${escape(f.name)}<small>${escape(tamanho(f.size))}</small></button><button type="button" class="em-anexo-remover" data-remove-file="${i}" aria-label="Remover ${escape(f.name)}" title="Remover">×</button></span>`).join(''); };
             showFiles();
             // Para/Cc/Cco: cada endereço completo vira um bloco com ×; o campo oculto guarda a lista separada por vírgula.
             const sujo = () => form.dispatchEvent(new Event('input'));
@@ -342,6 +344,26 @@
                 else { compose.files.push(...incoming); compose.dirty = true; compose.key = crypto.randomUUID(); showFiles(); }
                 form.elements.files.value = '';
             });
+            // Ver um anexo: o ficheiro escolhido abre direto; o que já está no servidor (rascunho) é descarregado primeiro.
+            form.addEventListener('click', guarded(async e => {
+                const ver = e.target.closest('[data-ver-file]'); if (!ver) return;
+                const i = Number(ver.dataset.verFile);
+                const janela = window.open('', '_blank');
+                try {
+                    let blob = compose.files[i - compose.attachments.length];
+                    if (i < compose.attachments.length) {
+                        const anexo = compose.attachments[i];
+                        if (!compose.id) throw new Error('Guarde o rascunho para abrir este anexo.');
+                        const {token} = JSON.parse(localStorage.getItem('acesso') || '{}');
+                        const resposta = await fetchAutenticado(`${api}/emails${comCaixa(`/messages/${encodeURIComponent(compose.id)}/attachments/${encodeURIComponent(anexo.id)}`)}`, {headers:{Authorization:`Bearer ${token}`}});
+                        if (!resposta?.ok) throw new Error('Não foi possível abrir o anexo.');
+                        blob = await resposta.blob();
+                    }
+                    const url = URL.createObjectURL(blob);
+                    if (janela) janela.location.href = url; else window.open(url, '_blank');
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
+                } catch (erro) { janela?.close(); throw erro; }
+            }));
             form.addEventListener('click', e => { const b = e.target.closest('[data-remove-file]'); if (!b || busy) return; const i = Number(b.dataset.removeFile); if (i < compose.attachments.length) compose.attachments.splice(i,1); else compose.files.splice(i-compose.attachments.length,1); compose.dirty = true; compose.key = crypto.randomUUID(); showFiles(); });
             form.addEventListener('submit', e => { e.preventDefault(); guarded(() => save(true))(); });
             form.querySelector('[data-save]').onclick = guarded(() => save(false));

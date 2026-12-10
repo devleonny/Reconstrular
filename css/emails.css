@@ -62,6 +62,13 @@
 .em-compose input[type=file] { font-size:12px; padding:8px; }
 .em-attachments { display:flex; flex-wrap:wrap; gap:8px; }.em-attachments:empty { display:none; }
 .em-attachments button { max-width:100%; overflow-wrap:anywhere; font-size:12px; }
+.em-anexo { display:inline-flex; align-items:stretch; max-width:100%; border:1px solid #cdd3d9; border-radius:8px; background:#fff; overflow:hidden; }
+.em-anexo button { border:0; border-radius:0; background:transparent; }
+.em-anexo .em-anexo-ver { gap:6px; padding:6px 10px; color:#1f4f7a; text-align:left; }
+.em-anexo .em-anexo-ver small { color:#6f7b84; font-weight:400; }
+.em-anexo .em-anexo-remover { padding:6px 10px; border-left:1px solid #e3e8ec; color:#a12a2a; font-size:15px; }
+.em-anexo button.em-anexo-ver:hover:not(:disabled) { background:#eef4fa; text-decoration:underline; }
+.em-anexo button.em-anexo-remover:hover:not(:disabled) { background:#fbe1e1; }
 @media(max-width:1150px) { .em-shell { grid-template-columns:155px minmax(240px,290px) minmax(0,1fr); }.em-sidebar { padding:16px 8px; }.em-reader { padding:20px; }.em-sidebar > button { font-size:12px; padding:8px; } }
 @media(max-width:900px) { .em-shell { grid-template-columns:145px minmax(0,1fr); grid-template-rows:auto minmax(180px,.85fr) minmax(220px,1fr); }.em-sidebar { grid-row:2/4; }.em-column { border-right:0; }.em-reader { grid-column:2; border-top:1px solid var(--em-line); }.em-tools { padding:12px; }.em-search { grid-template-columns:minmax(0,1fr) auto; }.em-filters select { width:120px; }.em-reader > .em-empty:only-child { min-height:150px; } }
 @media(max-width:600px) { .tela:has(> .emails) { overflow:auto; }.emails { height:auto; min-height:100%; }.em-shell { height:auto; min-height:100%; display:flex; flex-direction:column; overflow:visible; }.em-top { padding:12px 14px; align-items:flex-start; gap:6px; }.em-notice { margin-left:0; width:100%; }.em-sidebar { padding:12px; gap:12px; border-right:0; border-bottom:1px solid var(--em-line); overflow:visible; }.em-sidebar > button { align-self:flex-start; width:auto; padding:8px 16px; }.em-folders { flex-direction:row; overflow:auto; gap:4px; }.em-folders button { width:auto; flex:none; white-space:nowrap; padding:8px 11px; min-height:35px; font-size:12px; }.em-search { display:grid; grid-template-columns:1fr; }.em-filters select { width:0; }.em-list { max-height:280px; min-height:120px; flex:auto; }.em-reader { overflow:visible; min-height:300px; padding:20px 16px; }.em-compose textarea { min-height:200px; } }
