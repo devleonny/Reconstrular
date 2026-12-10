@@ -1433,6 +1433,16 @@ async function montarDocumentoOrcamento(idOrcamento, versao = null) {
     return { documento, contrato, versaoMostrada, viva, guardada, anterior, alteracoes, fixo: orcamentoFixo(registro), cliente: dadosCliente, registro }
 }
 
+// O que vai para o cliente (PDF e anexo do e-mail) sai sem as marcações de alterações: elas são só para uso interno.
+function documentoParaCliente(html) {
+    const caixa = document.createElement('template')
+    caixa.innerHTML = html
+    caixa.content.querySelectorAll('.versao-item-removido, .orcamento-alteracoes-legenda').forEach(el => el.remove())
+    caixa.content.querySelectorAll('.versao-item-novo').forEach(el => el.classList.remove('versao-item-novo'))
+    caixa.content.querySelector('.orcamento-documento')?.classList.remove('sem-alteracoes')
+    return caixa.innerHTML
+}
+
 async function orcamentoFinal(idOrcamento, emJanela, versao = null) {
     overlayAguarde()
     try {
@@ -1443,7 +1453,7 @@ async function orcamentoFinal(idOrcamento, emJanela, versao = null) {
             <span>Versão <b>V${versaoMostrada.numero}</b> · ${escaparAtributo(rotuloVersao({ ...versaoMostrada, total: null }).split(' — ')[1] || '')}</span>
             ${anterior && alteracoes ? `<label class="orcamento-alteracoes-opcao"><input type="checkbox" checked
                 onchange="this.closest('.tela-orcamento').querySelector('.orcamento-documento').classList.toggle('sem-alteracoes', !this.checked)">
-                Mostrar alterações face à V${anterior.numero}</label>` : ''}
+                Mostrar alterações face à V${anterior.numero} <small>(só no ecrã; o PDF vai sem elas)</small></label>` : ''}
             ${!guardada && viva.estado !== 'enviada' && !fixo ? `<button type="button" onclick="fixarVersaoOrcamento('${idOrcamento}')">Marcar como enviada ao cliente</button>` : enviar}
         </div>`
 
@@ -1498,7 +1508,7 @@ async function pdfOrcamento(idOrcamento, versao = null, botao = null) {
             .filter(Boolean)
             .join('-')
 
-        const html = (botao?.closest('.tela-orcamento') || document).querySelector('.orcamento-documento').outerHTML
+        const html = documentoParaCliente((botao?.closest('.tela-orcamento') || document).querySelector('.orcamento-documento').outerHTML)
 
         await pdf({
             html,
@@ -1714,7 +1724,7 @@ async function enviarVersaoPorEmail(idOrcamento, versao) {
     overlayAguarde()
     try {
         const { documento, contrato, cliente, versaoMostrada } = await montarDocumentoOrcamento(idOrcamento, versao)
-        const ficheiro = await pdf({ html: documento, estilos: ['orcamentos'], nome: [contrato, `V${versaoMostrada.numero}`, cliente.nome].filter(Boolean).join('-'), devolver: true })
+        const ficheiro = await pdf({ html: documentoParaCliente(documento), estilos: ['orcamentos'], nome: [contrato, `V${versaoMostrada.numero}`, cliente.nome].filter(Boolean).join('-'), devolver: true })
         if (!ficheiro) return
         removerTodosPopups()
         const esc = v => escaparAtributo(v ?? '')
@@ -1722,7 +1732,7 @@ async function enviarVersaoPorEmail(idOrcamento, versao) {
             to: cliente.email ? [cliente.email] : [],
             subject: `Orçamento ${contrato} · versão V${versaoMostrada.numero}`,
             html: `<p>Olá${cliente.nome ? ` ${esc(cliente.nome)}` : ''},</p>
-                <p>Segue em anexo o orçamento <b>${esc(contrato)}</b>, versão <b>V${versaoMostrada.numero}</b>${versaoMostrada.numero > 1 ? ', com as alterações face à versão anterior assinaladas' : ''}.</p>
+                <p>Segue em anexo o orçamento <b>${esc(contrato)}</b>, versão <b>V${versaoMostrada.numero}</b>.</p>
                 <p>Ficamos ao dispor para qualquer esclarecimento.</p>
                 <p>Com os melhores cumprimentos,<br>${esc(acesso?.nome_completo || acesso?.nome || '')}<br>Reconstrular</p>`,
             files: [ficheiro]

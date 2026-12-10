@@ -171,6 +171,7 @@ select.orcamento-status:disabled { opacity: .8; cursor: not-allowed; }
     justify-content: start;
     gap: 1rem;
     padding: 1rem;
+    box-sizing: border-box;
     background-color: white;
 }
 
@@ -221,11 +222,13 @@ select.orcamento-status:disabled { opacity: .8; cursor: not-allowed; }
         visibility: visible;
     }
 
+    /* border-box: com width 100% e o padding, o documento passava 2rem da folha A4 e o PDF saía cortado à direita. */
     .orcamento-documento {
         position: absolute;
         left: 0;
         top: 0;
         width: 100%;
+        box-sizing: border-box;
     }
 }
 
