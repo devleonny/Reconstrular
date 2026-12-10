@@ -1,21 +1,23 @@
 /* Central de Acessos (js/acessos.js). Usa o painel branco de "O meu acesso" (.acesso, css/acesso.css). */
-.ac-pagina { max-width: 1300px; }
+/* A página ocupa a altura da tela e não rola: rolam só as listas, a árvore e o histórico. */
+.acesso.ac-pagina { width: 100%; max-width: none; margin: 0; flex: 1 1 auto; min-height: 0; max-height: 100%; overflow: hidden; }
+.ac-pagina .acesso-topo { flex: none; }
 .ac-abas { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: #eef1f4; }
 .ac-abas button { padding: 7px 14px; border: 0; border-radius: 8px; background: transparent; color: #4a5a66; font-weight: 600; font-size: 13px; cursor: pointer; }
 .ac-abas button.ativo { background: #fff; color: #1f2a31; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 
-.ac-corpo { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 16px; min-height: 420px; }
-@media (max-width: 800px) { .ac-corpo { grid-template-columns: 1fr; } }
+.ac-corpo { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1 1 auto; min-height: 0; }
+@media (max-width: 800px) { .ac-corpo { grid-template-columns: 1fr; grid-template-rows: minmax(0, 35%) minmax(0, 1fr); } }
 
 .ac-input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #c5ced5; border-radius: 8px; background: #fff; font-size: 13px; }
-.ac-lista { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.ac-itens { display: flex; flex-direction: column; gap: 4px; max-height: 65vh; overflow-y: auto; }
-.ac-item { display: flex; flex-direction: column; gap: 4px; padding: 9px 11px; border: 1px solid #e3e8ec; border-radius: 9px; background: #f6f8fb; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.ac-lista { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.ac-itens { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.ac-item { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; flex: none; gap: 4px; padding: 9px 11px; border: 1px solid #e3e8ec; border-radius: 9px; background: #f6f8fb; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .ac-item:hover { background: #eef4fa; }
 .ac-item.ativo { border-color: #1f6fb2; background: #e3eefa; }
 .ac-item.ac-desligado { opacity: .6; }
 .ac-item-nome { font-weight: 600; font-size: 13.5px; color: #1f2a31; }
-.ac-item-detalhe { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 12px; color: #6f7b84; }
+.ac-item-detalhe { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; align-items: center; font-size: 12px; color: #6f7b84; }
 .ac-mais-itens { color: #6f7b84; padding: 6px; }
 
 .ac-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #e7ecf0; color: #44535f; font-size: 11px; font-weight: 600; white-space: nowrap; }
@@ -23,7 +25,7 @@
 .ac-menos { background: #fbe1e1; color: #a12a2a; }
 .ac-ajuste { background: #fff1cc; color: #8a6100; }
 
-.ac-editor { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px 16px; border: 1px solid #dfe5ea; border-radius: 12px; }
+.ac-editor { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 14px 16px; border: 1px solid #dfe5ea; border-radius: 12px; }
 .ac-editor-topo small { color: #6f7b84; }
 .ac-editor-titulo { font-size: 17px; font-weight: 700; color: #1f2a31; }
 .ac-resumo { padding: 8px 12px; border-radius: 8px; background: #eef4fa; color: #1f4f7a; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -32,8 +34,10 @@
 .ac-arvore-topo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ac-arvore-topo .ac-input { flex: 1 1 200px; width: auto; }
 
-.ac-arvore { display: flex; flex-direction: column; max-height: 55vh; overflow-y: auto; border-top: 1px solid #eef1f3; }
-.ac-no { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 4px 6px calc(4px + var(--nivel) * 22px); border-bottom: 1px solid #f2f4f6; font-size: 13.5px; }
+.ac-editor > * { flex: none; }
+.ac-editor > .ac-arvore { flex: 1 1 auto; min-height: 0; }
+.ac-arvore { display: flex; flex-direction: column; overflow-y: auto; border-top: 1px solid #eef1f3; }
+.ac-no { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 4px 6px calc(4px + var(--nivel) * 22px); border-bottom: 1px solid #f2f4f6; font-size: 13.5px; }
 .ac-no label { cursor: pointer; }
 .ac-modulo { background: #f6f8fb; font-weight: 700; }
 .ac-seta { width: 16px; text-align: center; color: #5b707f; cursor: pointer; user-select: none; }
@@ -44,7 +48,8 @@
 .ac-guardar { padding: 9px 22px; border: 0; border-radius: 8px; background: #1f6fb2; color: #fff; font-weight: 700; cursor: pointer; }
 .ac-guardar:hover { background: #185c94; }
 
-.ac-historico { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.ac-historico { grid-column: 1 / -1; grid-row: 1 / -1; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+.ac-hist-item { flex: none; }
 .ac-hist-item { padding: 10px 14px; border: 1px solid #e3e8ec; border-radius: 10px; background: #f6f8fb; font-size: 13px; }
 .ac-hist-item small { margin-left: 8px; color: #6f7b84; }
 .ac-hist-dif { margin-top: 6px; line-height: 1.7; }
